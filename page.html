@@ -204,7 +204,9 @@ const TRICKS=[["It rushes or scares you.",/urgent|immediately|right now|locked|s
  ["It reads like a stranger trying to start a chat or a date.",/(get|see|view) my profile|tonight (magic|has in store)|hey,? want to meet\b|few minutes for a nice conversation|\bsingles? (near|in your)/i],
  ["It uses a generic greeting or stiff wording common in mass messages.",/\bdear (valued )?(customer|user|client|member|sir|madam|account holder)\b|\bkindly (click|verify|confirm|update|send)\b|do the needful/i]];
 // Disguised text is checked on the raw message, before anything is cleaned up.
-const disguise=t=>[...(/(?=\p{L}*[a-zA-Z])(?=\p{L}*[\p{sc=Cyrillic}\p{sc=Greek}])\p{L}{2,}/u.test(t)?["It mixes look-alike letters from different alphabets."]:[]),
+// Word by word: one pattern over the whole text froze the page on a very long run of letters.
+const mixed=t=>(t.match(/\p{L}+/gu)||[]).some(w=>/[a-zA-Z]/.test(w)&&/[\p{sc=Cyrillic}\p{sc=Greek}]/u.test(w));
+const disguise=t=>[...(mixed(t)?["It mixes look-alike letters from different alphabets."]:[]),
  ...(/\p{L}[\u200B\u2060\uFEFF]+\p{L}/u.test(t)?["It has invisible characters hidden inside words."]:[])];
 const tricks=t=>{const s=t.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,"").replace(/’/g,"'").replace(/\b(never|do not|don'?t) (send|share|give)\b[^.!?,;]*/gi,"");return TRICKS.filter(x=>x[1].test(s)).map(x=>x[0])};
 // Daily list of reported scam addresses. It can only make an answer stricter.
