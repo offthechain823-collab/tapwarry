@@ -22,6 +22,11 @@ with sync_playwright() as p:
         pg.fill("#in", text); pg.click("#go")
         expect(pg.locator("#listnote")).to_contain_text(note)
         assert pg.get_attribute("#out", "class") == cls, text
+        if cls == "danger":
+            body = pg.inner_text("#out")
+            assert "no warning signs" not in body and "didn't expect" not in body, body
+            assert "list of reported scams" in body and "Delete the message" in body, body
+            assert pg.locator("#report").count() == 0, text
     b.close()
 server.shutdown()
 print("list page test passed")

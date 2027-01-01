@@ -219,14 +219,14 @@ $("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck
  if((warn.length||control)&&r.verdict!=="danger")r.verdict="caution";
  const [head,why,next]=(warn.length||control)&&!r.reasons.length&&r.verdict==="caution"?["Be careful.",act?"This code does something other than open a website.":control?"This is about letting someone into your phone.":"This message uses tricks that scammers use.",SAY.caution[2]]:SAY[r.verdict];out.textContent="";out.className=r.verdict;out.hidden=false;
  add("div",FACE[r.verdict]);out.lastChild.className="face";out.lastChild.setAttribute("aria-hidden","true");add("h2",head);out.lastChild.className="head";if(r.host)add("p","The address written here is: "+r.host);if(r.count>1)add("p",`I checked ${r.count} links. This is the riskiest one.`);if(!r.count)add("p","No link was checked.");
- add("h2","Why it matters");add("p",why);r.reasons.forEach(x=>add("p",/^(copies|similar):/.test(x)?"It looks like "+NAMES[x.split(":")[1]]+", but it is not an address on our list for them.":WHY[x]));
+ add("h2","Why it matters");add("p",why);out.lastChild.id="why";r.reasons.forEach(x=>add("p",/^(copies|similar):/.test(x)?"It looks like "+NAMES[x.split(":")[1]]+", but it is not an address on our list for them.":WHY[x]));
  warn.forEach(x=>add("p",x));
  if(r.forwarded)add("p","This link forwards you somewhere else. I checked the address tucked inside it too.");
  if(r.reasons.includes("short_link"))add("p","I can't see where a short link ends up.");
  const co=company(r);if(co&&LEGAL[co])add("p",`The real ${NAMES[co]} company's legal name is ${LEGAL[co]}. A scammer can type that name too, so it proves nothing.`);
  if(text.trim().split(/\s+/).length>4)add("p","I can't tell if a person, AI or a translator wrote this. Good spelling doesn't make it safe.");
  add("h2","What we did");add("p","We only read the words you pasted. Nothing was opened or blocked.");
- add("h2","What to do now");add("p",next);out.focus();out.scrollIntoView({block:"nearest"});
+ add("h2","What to do now");add("p",next);out.lastChild.id="next";out.focus();out.scrollIntoView({block:"nearest"});
  if(control)out.querySelector(".head").after(controlWarning());
  if(r.verdict!=="official")reportLink(r.host);
  const note=document.createElement("p");note.id="listnote";out.append(note);note.textContent="Looking at the scam list...";
@@ -235,6 +235,8 @@ $("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck
  const old=(Date.now()-Date.parse(s.meta.updated))/864e5>3;
  if(!s.hit){note.textContent=`Not on the scam list from ${s.meta.updated}${old?" (that list is old)":""}. New scams may be missing.`;return}
  out.querySelector("#report")?.remove();
+ out.querySelector("#why").textContent="This address is on a list of reported scams.";
+ out.querySelector("#next").textContent=SAY.danger[2];
  out.className="danger";out.querySelector(".face").textContent=FACE.danger;out.querySelector(".head").textContent=SAY.danger[0];
  note.textContent=`${s.hit} has been reported as a scam. Don't open it. Delete the message.`;out.querySelector(".head").after(note)};
 $("paste").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$("in").value=t;out.hidden=true;return}}catch(e){}
