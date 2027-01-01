@@ -10,7 +10,13 @@ BRANDS = {  # official registrable domains; extend via config, verify before add
     "vanguard": ["vanguard.com"], "schwab": ["schwab.com"],
     "coinbase": ["coinbase.com"], "binance": ["binance.com", "binance.us"],
     "kraken": ["kraken.com"], "venmo": ["venmo.com"], "cashapp": ["cash.app"],
-    "zellepay": ["zellepay.com"], "amazon": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.ca", "amazon.in", "amazon.com.au", "amazon.co.jp"],
+    "zellepay": ["zellepay.com"],
+    "apple": ["apple.com", "icloud.com"], "icloud": ["icloud.com"],
+    "microsoft": ["microsoft.com", "microsoftonline.com", "live.com", "office.com", "outlook.com"],
+    "google": ["google.com", "gmail.com", "youtube.com"], "netflix": ["netflix.com"],
+    "facebook": ["facebook.com", "fb.com"], "instagram": ["instagram.com"], "metamask": ["metamask.io"],
+    "usps": ["usps.com"], "ups": ["ups.com"], "fedex": ["fedex.com"], "dhl": ["dhl.com"],
+    "irs": ["irs.gov"], "walmart": ["walmart.com"], "amazon": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.ca", "amazon.in", "amazon.com.au", "amazon.co.jp"],
 }
 TWO_PART = {"co.uk", "org.uk", "com.au", "co.jp", "com.br", "co.in", "co.nz", "com.mx"}
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "cutt.ly", "rb.gy"}
@@ -20,7 +26,10 @@ CONFUSABLE = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c
 
 LURES = re.compile(r"log|secur|verif|account|support|update|help|sign|bank|card|alert")
 ALIASES = {"citi": "citibank", "amex": "americanexpress", "bofa": "bankofamerica", "zelle": "zellepay"}
-JOINERS = r"(?:online|bank|banking|pay|prime|rewards?|refund|gift|my|secure|login|verify|security|support|alerts?)"
+COMMON = {"apple", "ups", "irs", "dhl"}  # ordinary words: need a bait word beside them
+BAIT = r"login|signin|verify|verification|secure|security|account|alert|billing|update|support|refund|claim|fee|delivery|redelivery|track|tracking|parcel|package|reward|gift|locked"
+USER_PAGES = {"sites.google.com", "docs.google.com", "drive.google.com", "forms.google.com", "script.google.com", "onedrive.live.com", "forms.office.com"}
+JOINERS = r"(?:id|claim|delivery|redelivery|track|tracking|package|parcel|fee|find|online|bank|banking|pay|prime|rewards?|refund|gift|my|secure|login|verify|security|support|alerts?)"
 BAD_CHARS = r"[\s\x00-\x20\x7f-\x9f\u2028\u2029\ufeff]"
 
 def skeleton(s):
@@ -85,7 +94,8 @@ def imitated(host):
             return ALIASES[w], True
     for brand in BRANDS:
         target = skeleton(brand)
-        if any(skeleton(w) == target for w in words):
+        if any(skeleton(w) == target for w in words) and (
+                brand not in COMMON or any(re.fullmatch(BAIT, w) for w in words)):
             return brand, True
         j = JOINERS
         if re.fullmatch(f"{j}+{brand}{j}*|{brand}{j}+", main.replace("-", "")):
@@ -120,6 +130,13 @@ def check(text):
         if registrable(host) in SHORTENERS:
             reasons.append("short_link")
     reg = registrable(host)
+    if host in USER_PAGES:
+        reasons.append("user_page")
+    if not official:
+        if len({w for w in re.split(r"[-.]", host) if re.fullmatch(BAIT, w)}) >= 2:
+            reasons.append("bait_words")
+        if re.search(r"\.(apk|exe|scr|msi|bat)$", re.split(r"[?#]", path)[0], re.I):
+            reasons.append("program_file")
     if ((reg == "paypal.me" and len(path) > 1) or (reg == "cash.app" and path.startswith("/$"))
             or (reg == "venmo.com" and path.startswith("/u/"))
             or (reg == "paypal.com" and path.lower().startswith("/paypalme/"))):

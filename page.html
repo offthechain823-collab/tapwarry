@@ -23,11 +23,24 @@ button.main{background:var(--btn);color:#fff;font-weight:700;font-size:1.2rem}
 button.tile{display:flex;align-items:center;justify-content:center;gap:.7rem;font-weight:700;padding:.5rem}.tile span{font-size:2rem}
 #out .face{font-size:5rem;text-align:center;line-height:1.2}
 #control{border:4px dashed var(--red);border-radius:.8rem;padding:.8rem;margin:1rem 0}
+.status{display:flex;gap:.7rem;border:3px solid var(--amb);border-radius:.8rem;padding:.7rem;background:var(--card)}.status>span{font-size:2rem}
+details.sos{border:3px solid var(--red)}details details{border:1px solid var(--line)}
+#match{font-weight:700}#match.different,#match.secret{color:var(--red)}
 .danger{color:var(--red)}.caution{color:var(--amb)}.official{color:var(--grn)}.unknown,.invalid{color:var(--gry)}
 details{margin-top:1rem;background:var(--card);border-radius:.7rem;padding:.8rem}summary{font-size:1.15rem;min-height:2.5rem;font-weight:700;cursor:pointer}
 </style></head><body><main>
 <div class="hero" aria-hidden="true">🛡️🔗</div>
 <h1>Tapwary</h1>
+<div class="status" id="status"><span aria-hidden="true">ℹ️</span><div><b>Tapwary can't tell if your phone is safe.</b><br>It checks only what you give it. It does not watch or scan your phone.</div></div>
+<details class="sos"><summary><span aria-hidden="true">🚨</span> HELP! Something is wrong</summary>
+<p>Tap what happened.</p>
+<details><summary><span aria-hidden="true">💸</span> I sent money or gave card details</summary><ol><li>Call your bank or card company now, using the number on your card or in its app.</li><li>Ask them to stop the payment and replace the card. Money may not come back, so call fast.</li><li>Keep messages and receipts.</li><li>Paid by gift card? Call the company on the card and keep the card and receipt. Paid by app or crypto? Contact that app or exchange.</li><li>In the US, report at reportfraud.ftc.gov and ic3.gov.</li><li>Anyone offering to get your money back for a fee is another scam.</li></ol></details>
+<details><summary><span aria-hidden="true">🖐️</span> Someone is controlling my phone</summary><ol><li>Hang up. Stop replying to them.</li><li>Turn on airplane mode, and turn Wi-Fi off.</li><li>Use a different phone to call your bank.</li><li>Remove the app they had you install. If you can't, keep the phone offline and take it to your carrier store or a trusted repair shop.</li><li>Change passwords from a different device.</li></ol></details>
+<details><summary><span aria-hidden="true">🔑</span> Someone has my password</summary><ol><li>Open the real app or type the address yourself.</li><li>Change the password, starting with email.</li><li>Sign out of all other devices.</li><li>Turn on two-step sign-in.</li><li>Change it anywhere else you used it.</li></ol></details>
+<details><summary><span aria-hidden="true">📱</span> My phone is lost or stolen</summary><ol><li>From another device, go to android.com/find (iPhone: icloud.com/find) to locate or lock it.</li><li>Don't go after a thief yourself.</li><li>Call your phone company to block the SIM.</li><li>Change your email and bank passwords.</li></ol></details>
+<details><summary><span aria-hidden="true">🪪</span> Someone is using my identity</summary><ol><li>In the US, go to identitytheft.gov for a step-by-step plan.</li><li>Freeze your credit with Equifax, Experian and TransUnion.</li><li>Call any company where an account was opened.</li></ol></details>
+<details><summary><span aria-hidden="true">🔒</span> My files are locked and they want money</summary><ol><li>Disconnect the device from Wi-Fi and cables.</li><li>Don't pay. Get help first. Paying may not get your files back.</li><li>Take a photo of the message. Don't erase anything yet.</li><li>Get expert help, and report it at ic3.gov in the US.</li></ol></details>
+</details>
 <p style="text-align:center;font-size:1.25rem;font-weight:700;margin:0">Is this link safe?</p>
 <p><strong>Don't tap the link.</strong> Press and hold it, tap Copy, then come back here.</p>
 <button class="tile" id="paste"><span aria-hidden="true">📋</span>1. Paste the link</button>
@@ -39,6 +52,15 @@ details{margin-top:1rem;background:var(--card);border-radius:.7rem;padding:.8rem
 <input type="file" id="qrfile" accept="image/*" hidden>
 <button class="tile" id="clear"><span aria-hidden="true">🗑️</span>Start over</button>
 <div id="out" role="status" aria-live="polite" tabindex="-1" hidden></div>
+<details><summary><span aria-hidden="true">💰</span> Money shield: check a crypto address</summary>
+<p>Some bad apps swap the address you copied. <strong>Don't paste the same copy into both boxes.</strong> Type or copy the first from the original source.</p>
+<label for="a1">Address from the person or company</label><textarea id="a1" rows="2" autocapitalize="off" spellcheck="false" autocomplete="off"></textarea>
+<label for="a2">Address in your payment box</label><textarea id="a2" rows="2" autocapitalize="off" spellcheck="false" autocomplete="off"></textarea>
+<button class="tile" id="compare"><span aria-hidden="true">⚖️</span>Compare</button>
+<p id="match" role="status"></p>
+<p><strong>Never type your recovery words or private key here or anywhere a message sends you.</strong></p></details>
+<details><summary><span aria-hidden="true">✅</span> Make your phone safer</summary>
+<ul><li>In Play Store, tap your picture, then Play Protect, and make sure scanning is on.</li><li>Install updates.</li><li>Use a screen lock.</li><li>Use a password manager and two-step sign-in.</li></ul></details>
 <details><summary><span aria-hidden="true">🖐️</span> Someone wants to control your phone</summary>
 <p><strong>Say no.</strong> Screen sharing, remote control apps and some phone permissions let another person see or take over your phone.</p>
 <p>They could see passwords and bank codes, move your money, change your settings, or lock you out.</p>
@@ -48,19 +70,15 @@ details{margin-top:1rem;background:var(--card);border-radius:.7rem;padding:.8rem
 <li>🔑 Pick a family secret word. Ask for it if someone needs money fast.</li>
 <li>✍️ Perfect spelling does not mean a message is real.</li>
 <li>🎁 Gift cards, crypto or a secret? It is very likely a scam.</li></ul></details>
-<details><summary><span aria-hidden="true">🆘</span> Help! I already typed my password or card number</summary>
-<ol><li>Open your bank's or company's own app, or type its address yourself.</li>
-<li>Change your password. Change it anywhere else you used the same one.</li>
-<li>Call the number on the back of your card and say you may have been scammed.</li>
-<li>Watch your statements. In the US, you can report it at reportfraud.ftc.gov.</li></ol></details>
 <button class="tile" id="size" aria-pressed="false"><span aria-hidden="true">🔠</span><b>Bigger words</b></button>
-<p><small>Early test version. It reads the address only, on your device. It does not open the site, block anything, or catch every scam.</small></p>
+<p><small>Early test version. It reads only what you paste or pick, on your device. It does not open the site, block anything, or catch every scam.</small></p>
 </main>
 <script>
 /*ENGINE*/
 const BRANDS=__BRANDS__,TWO=__TWO__,SHORT=__SHORT__,CONF=__CONF__;
 const LURES=/log|secur|verif|account|support|update|help|sign|bank|card|alert/;
 const ALIASES=__ALIASES__,J=__JOINERS__,BAD=new RegExp(__BAD__);
+const COMMON=__COMMON__,BAIT=__BAIT__,PAGES=__PAGES__,isBait=w=>new RegExp(`^(?:${BAIT})$`).test(w);
 const skel=s=>[...s].map(c=>CONF[c]||c).join("").replaceAll("rn","m").replaceAll("vv","w");
 function oneEdit(a,b){if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0;
  while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
@@ -88,7 +106,7 @@ function imitated(host){const labels=host.split(".").map(dec),main=dec(reg(host)
  const words=[...labels.flatMap(l=>l.split(/[-_]/)),...labels,...labels.map(l=>l.replaceAll("-",""))];
  for(const w of words)if(Object.hasOwn(ALIASES,w))return[ALIASES[w],true];
  let maybe=null;
- for(const b in BRANDS){const t=skel(b);if(words.some(w=>skel(w)===t))return[b,true];
+ for(const b in BRANDS){const t=skel(b);if(words.some(w=>skel(w)===t)&&(!COMMON.includes(b)||words.some(isBait)))return[b,true];
   if(new RegExp(`^(?:${J}+${b}${J}*|${b}${J}+)$`).test(flat))return[b,true];
   if(b.length>=6){if(joined.includes(t)&&LURES.test(joined.replaceAll(t,"")))return[b,true];
    if(words.some(w=>oneEdit(skel(w),t))||(b.length>=8&&joined.includes(t)))maybe=[b,false]}}
@@ -101,16 +119,19 @@ function check(text){const p=parse(text);if(!p)return{verdict:"invalid",host:"",
   if(/^([\d.]+|0x[0-9a-f.x]+)$/.test(host))r.push("number_address");
   if(/[^\x00-\x7f]/.test(host)||host.split(".").some(l=>l.startsWith("xn--")))r.push("disguised_letters");
   if(SHORT.includes(reg(host)))r.push("short_link")}
- const g=reg(host);if((g==="paypal.me"&&path.length>1)||(g==="cash.app"&&path.startsWith("/$"))||(g==="venmo.com"&&path.startsWith("/u/"))||(g==="paypal.com"&&path.toLowerCase().startsWith("/paypalme/")))r.push("pays_person");
+ const g=reg(host);if(PAGES.includes(host))r.push("user_page");
+ if(!official){if(new Set(host.split(/[-.]/).filter(isBait)).size>=2)r.push("bait_words");
+  if(/\.(apk|exe|scr|msi|bat)$/i.test(path.split(/[?#]/)[0]))r.push("program_file")}
+ if((g==="paypal.me"&&path.length>1)||(g==="cash.app"&&path.startsWith("/$"))||(g==="venmo.com"&&path.startsWith("/u/"))||(g==="paypal.com"&&path.toLowerCase().startsWith("/paypalme/")))r.push("pays_person");
  if(scheme==="http")r.push("not_encrypted");
  return{verdict:danger?"danger":r.length?"caution":official?"official":"unknown",host,reasons:r}}
 /*END*/
-const NAMES={paypal:"PayPal",chase:"Chase",bankofamerica:"Bank of America",wellsfargo:"Wells Fargo",citibank:"Citibank",capitalone:"Capital One",americanexpress:"American Express",fidelity:"Fidelity",vanguard:"Vanguard",schwab:"Schwab",coinbase:"Coinbase",binance:"Binance",kraken:"Kraken",venmo:"Venmo",cashapp:"Cash App",zellepay:"Zelle",amazon:"Amazon"};
+const NAMES={apple:"Apple",icloud:"iCloud",microsoft:"Microsoft",google:"Google",netflix:"Netflix",facebook:"Facebook",instagram:"Instagram",metamask:"MetaMask",usps:"USPS",ups:"UPS",fedex:"FedEx",dhl:"DHL",irs:"the IRS",walmart:"Walmart",paypal:"PayPal",chase:"Chase",bankofamerica:"Bank of America",wellsfargo:"Wells Fargo",citibank:"Citibank",capitalone:"Capital One",americanexpress:"American Express",fidelity:"Fidelity",vanguard:"Vanguard",schwab:"Schwab",coinbase:"Coinbase",binance:"Binance",kraken:"Kraken",venmo:"Venmo",cashapp:"Cash App",zellepay:"Zelle",amazon:"Amazon"};
 // Legal names, shown for information only. They never change the answer.
 const LEGAL={paypal:"PayPal, Inc.",chase:"JPMorgan Chase Bank, N.A.",bankofamerica:"Bank of America, N.A.",wellsfargo:"Wells Fargo Bank, N.A.",citibank:"Citibank, N.A.",capitalone:"Capital One, N.A.",americanexpress:"American Express Company",fidelity:"FMR LLC",vanguard:"The Vanguard Group, Inc.",schwab:"Charles Schwab & Co., Inc.",coinbase:"Coinbase, Inc.",kraken:"Payward, Inc.",venmo:"PayPal, Inc.",cashapp:"Block, Inc.",zellepay:"Early Warning Services, LLC",amazon:"Amazon.com, Inc."};
 function company(r){const c=r.reasons.map(x=>x.match(/^(?:copies|similar):(.+)/)).find(Boolean);if(c)return c[1];
  return r.verdict==="official"?Object.keys(BRANDS).find(b=>BRANDS[b].includes(reg(r.host))):null}
-const WHY={pays_person:"This link pays a person, not the company.",at_sign:"It uses an @ sign, which can hide where it really goes.",number_address:"It uses numbers where a name should be.",disguised_letters:"It uses special letters that can look like ordinary ones.",short_link:"It is a shortened link, so the real destination is hidden.",not_encrypted:"It starts with http, so what you type is not protected on the way."};
+const WHY={user_page:"Anyone can make a page on this part of the site.",bait_words:"The address is packed with words scammers use.",program_file:"This downloads a program that could harm your device.",pays_person:"This link pays a person, not the company.",at_sign:"It uses an @ sign, which can hide where it really goes.",number_address:"It uses numbers where a name should be.",disguised_letters:"It uses special letters that can look like ordinary ones.",short_link:"It is a shortened link, so the real destination is hidden.",not_encrypted:"It starts with http, so what you type is not protected on the way."};
 const SAY={danger:["STOP. Don't open it.","This looks like a trick to steal your sign-in or money.","Delete the message. To check your account, use the company's own app."],
  caution:["Be careful.","Something about this address is unusual.","Don't type any password or card number. Go to the company yourself."],
  official:["On our company list.","The address matches, but that doesn't prove the message or a request for money is honest.","If someone is rushing you or asking you to pay, stop and call the company."],
@@ -148,6 +169,16 @@ const CONTROL=/any ?desk|team ?viewer|quick ?support|rustdesk|ultraviewer|log ?m
 function controlWarning(){const box=document.createElement("div");box.id="control";box.setAttribute("role","alert");
  box.innerHTML='<div class="face" aria-hidden="true">🖐️</div><h2>WAIT. This can give someone control of your phone.</h2><p><strong>What it does:</strong> it lets another person or app see your screen, tap for you, or override your settings.</p><p><strong>What could happen:</strong> they could read passwords and bank codes, move your money, or lock you out.</p><p><strong>Do not allow or install it</strong> because of a message, pop-up or phone call. Hang up.</p>';
  const b=document.createElement("button");b.textContent="I understand";b.onclick=()=>{b.remove();box.append("Good. When in doubt, say no.")};box.append(b);return box}
+// Crypto address comparison. Addresses are never stored or sent.
+function compare(a,b){a=a.trim();b=b.trim();
+ const secret=x=>{const w=x.split(/[\s,;]+/).filter(Boolean);return[12,15,18,21,24].includes(w.length)&&w.every(s=>/^[a-z]{3,8}$/i.test(s))
+  ||/^[5KL][1-9A-HJ-NP-Za-km-z]{50,51}$/.test(x)||/^[xyz]prv[1-9A-HJ-NP-Za-km-z]{100,}$/.test(x)||/^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(x)};
+ if(secret(a)||secret(b))return["secret","🛑 That looks like recovery words or a private key. I cleared it. Never share it. If you already gave it to someone, move your money to a new wallet."];
+ if(!a||!b)return["empty","Fill in both boxes."];
+ if([a,b].some(x=>!/^[A-Za-z0-9:]{25,120}$/.test(x)))return["empty","That doesn't look like a whole crypto address. Copy all of it."];
+ if(a===b)return["same","✅ They match. Still check the start, middle and end against the original screen or paper. A match doesn't prove who owns it."+(/^(0x)?[0-9a-f]{64}$/i.test(a)?" If this is a private key, never share it.":"")];
+ if(a.toLowerCase()===b.toLowerCase())return["case","⚠️ Only capital letters differ. Copy it again from the source and recheck."];
+ let i=0;while(a[i]===b[i])i++;return["different",`🛑 STOP. They are different, starting at character ${i+1}. Don't send.`]}
 // Pressure tricks. These only ever make the answer more careful, never less.
 const TRICKS=[["It rushes or scares you.",/urgent|immediately|right now|locked|suspended|final notice/i],
  ["It asks for gift cards, crypto or a money transfer.",/gift ?cards?|bitcoin|crypto|wire (the |me )?money|send (me )?money/i],
@@ -203,6 +234,8 @@ $("qrfile").onchange=async e=>{const file=e.target.files[0];e.target.value="";if
   if(!codes.length)return say("I couldn't find a QR code in that picture. Try a closer, clearer one.");
   if(codes.length>1)return say("That picture has more than one QR code. Crop it to one and try again.");
   $("in").value=codes[0].rawValue;$("go").click()}catch(err){say("I couldn't read that picture. Nothing was checked.")}};
+$("compare").onclick=()=>{const[kind,msg]=compare($("a1").value,$("a2").value);if(kind==="secret")$("a1").value=$("a2").value="";$("match").textContent=msg;$("match").className=kind};
+$("a1").oninput=$("a2").oninput=()=>{$("match").textContent=""};
 $("clear").onclick=()=>{$("in").value="";out.hidden=true;$("in").focus()};
 $("size").onclick=e=>{const on=document.documentElement.classList.toggle("big");const b=e.currentTarget;b.setAttribute("aria-pressed",on);b.querySelector("b").textContent=on?"Smaller words":"Bigger words"};
 </script></body></html>

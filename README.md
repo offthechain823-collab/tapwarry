@@ -5,7 +5,7 @@ State on 2026-12-31. The original security_bot.py has NOT been seen or merged.
 
 ## Files
 linkcheck.py (engine) · page.html (phone page source) · build.py (makes link-checker.html)
-cases.json, test_linkcheck.py, test_parity.js, browser_page.py browser_list.py browser_qr.py (tests)
+cases.json, test_linkcheck.py, test_parity.js, evaluate.py, browser_help.py, browser_page.py browser_list.py browser_qr.py (tests)
 
 ## Run
 python3 build.py && python3 -m unittest && node test_parity.js && python3 browser_page.py && python3 browser_list.py && python3 browser_qr.py
@@ -38,3 +38,8 @@ GitHub may pause schedules on quiet public repos. Confirm data-source terms with
 1. Get security_bot.py / SecurityBot.zip and audit it. 2. Real phone trials.
 3. Measure on real scam and legitimate links. 4. Android app with "Share to" checking.
 Not started: device protection, recovery engine, assistant, subscriptions, shared threat data.
+
+## Detection check (2026-12-31)
+evaluate.py, my own hand-made examples: before 4/28 bad addresses flagged, after 28/28; 0/34 false alarms both times.
+The rules were written against these same examples, so this is NOT an accuracy rate. Test on unseen real links next.
+A check takes about 0.03 ms on the build computer (measured before this round; phone not measured).
