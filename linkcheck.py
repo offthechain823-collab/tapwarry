@@ -1,0 +1,134 @@
+"""Financial Shield link checker. Reads the address text only; never opens it.
+Standard library only. Verdicts: danger, caution, official, unknown, invalid."""
+import re, sys, unicodedata
+
+BRANDS = {  # official registrable domains; extend via config, verify before adding
+    "paypal": ["paypal.com", "paypal.me"], "chase": ["chase.com", "chase.co.uk"],
+    "bankofamerica": ["bankofamerica.com"], "wellsfargo": ["wellsfargo.com"],
+    "citibank": ["citibank.com", "citi.com"], "capitalone": ["capitalone.com"],
+    "americanexpress": ["americanexpress.com", "americanexpress.co.uk"], "fidelity": ["fidelity.com", "fidelity.co.uk"],
+    "vanguard": ["vanguard.com"], "schwab": ["schwab.com"],
+    "coinbase": ["coinbase.com"], "binance": ["binance.com", "binance.us"],
+    "kraken": ["kraken.com"], "venmo": ["venmo.com"], "cashapp": ["cash.app"],
+    "zellepay": ["zellepay.com"], "amazon": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.ca", "amazon.in", "amazon.com.au", "amazon.co.jp"],
+}
+TWO_PART = {"co.uk", "org.uk", "com.au", "co.jp", "com.br", "co.in", "co.nz", "com.mx"}
+SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "cutt.ly", "rb.gy"}
+CONFUSABLE = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x",
+    "у": "y", "і": "i", "ѕ": "s", "ԁ": "d", "ո": "n", "ɑ": "a", "ı": "i", "ӏ": "l",
+    "α": "a", "ο": "o", "0": "o", "1": "l", "3": "e", "5": "s"})
+
+LURES = re.compile(r"log|secur|verif|account|support|update|help|sign|bank|card|alert")
+ALIASES = {"citi": "citibank", "amex": "americanexpress", "bofa": "bankofamerica", "zelle": "zellepay"}
+JOINERS = r"(?:online|bank|banking|pay|prime|rewards?|refund|gift|my|secure|login|verify|security|support|alerts?)"
+BAD_CHARS = r"[\s\x00-\x20\x7f-\x9f\u2028\u2029\ufeff]"
+
+def skeleton(s):
+    return s.translate(CONFUSABLE).replace("rn", "m").replace("vv", "w")
+
+def one_edit(a, b):
+    """True if a and b differ by one insert, delete, change or adjacent swap."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i+1:] == b[i+1:] or (a[i:i+2] == b[i:i+2][::-1] and a[i+2:] == b[i+2:])
+    long, short = (a, b) if len(a) > len(b) else (b, a)
+    return long[i+1:] == short[i:]
+
+def parse(text):
+    """Return (scheme, host, had_at_sign) or None."""
+    s = unicodedata.normalize("NFKC", text or "").strip(" \t\r\n\ufeff").replace("\u3002", ".")
+    s = s.replace("\\", "/")
+    if not s or re.search(BAD_CHARS, s) or len(s) > 2000:
+        return None
+    m = re.match(r"^([a-zA-Z][a-zA-Z0-9+.-]*)://+", s)
+    scheme = m.group(1).lower() if m else ""
+    if scheme not in ("", "http", "https"):
+        return None
+    rest = s[m.end():] if m else s
+    auth = re.split(r"[/?#]", rest)[0]
+    had_at = "@" in auth
+    host = auth.split("@")[-1]
+    host = re.sub(r":\d*$", "", host).lower().rstrip(".")
+    if "." not in host or ".." in host or host.startswith("."):
+        return None
+    if re.search(r"[^\w.\-]", host):
+        return None
+    return scheme, host, had_at, rest[len(auth):]
+
+def registrable(host):
+    p = host.split(".")
+    n = 3 if len(p) > 2 and ".".join(p[-2:]) in TWO_PART else 2
+    return ".".join(p[-n:])
+
+def decode_label(label):
+    if label.startswith("xn--") and label.isascii():
+        try:
+            return label[4:].encode("ascii").decode("punycode")
+        except (UnicodeError, ValueError):
+            return label
+    return label
+
+def imitated(host):
+    """(brand, sure) for a non-official host that looks like a brand, else None."""
+    labels = [decode_label(l) for l in host.split(".")]
+    main = decode_label(registrable(host).split(".")[0])
+    joined = skeleton(main.replace("-", ""))
+    words = [w for l in labels for w in re.split(r"[-_]", l)] + labels
+    words += [l.replace("-", "") for l in labels]
+    maybe = None
+    for w in words:
+        if w in ALIASES:
+            return ALIASES[w], True
+    for brand in BRANDS:
+        target = skeleton(brand)
+        if any(skeleton(w) == target for w in words):
+            return brand, True
+        j = JOINERS
+        if re.fullmatch(f"{j}+{brand}{j}*|{brand}{j}+", main.replace("-", "")):
+            return brand, True
+        if len(brand) >= 6:
+            if target in joined and LURES.search(joined.replace(target, "")):
+                return brand, True
+            if any(one_edit(skeleton(w), target) for w in words) or (len(brand) >= 8 and target in joined):
+                maybe = (brand, False)
+    return maybe
+
+def check(text):
+    """Return {verdict, host, reasons}."""
+    parsed = parse(text)
+    if not parsed:
+        return {"verdict": "invalid", "host": "", "reasons": []}
+    scheme, host, had_at, path = parsed
+    reasons, danger = [], False
+    official = any(registrable(host) in d for d in BRANDS.values())
+    if had_at:
+        danger = True; reasons.append("at_sign")
+    if not official:
+        brand = imitated(host)
+        if brand:
+            name, sure = brand
+            danger = danger or sure
+            reasons.append(("copies:" if sure else "similar:") + name)
+        if re.fullmatch(r"[0-9.]+|0x[0-9a-f.x]+", host):
+            reasons.append("number_address")
+        if not host.isascii() or any(l.startswith("xn--") for l in host.split(".")):
+            reasons.append("disguised_letters")
+        if registrable(host) in SHORTENERS:
+            reasons.append("short_link")
+    reg = registrable(host)
+    if ((reg == "paypal.me" and len(path) > 1) or (reg == "cash.app" and path.startswith("/$"))
+            or (reg == "venmo.com" and path.startswith("/u/"))
+            or (reg == "paypal.com" and path.lower().startswith("/paypalme/"))):
+        reasons.append("pays_person")
+    if scheme == "http":
+        reasons.append("not_encrypted")
+    verdict = "danger" if danger else "caution" if reasons else "official" if official else "unknown"
+    return {"verdict": verdict, "host": host, "reasons": reasons}
+
+if __name__ == "__main__":
+    for arg in sys.argv[1:]:
+        print(check(arg))

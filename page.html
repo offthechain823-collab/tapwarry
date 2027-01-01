@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tapwary</title>
+<meta name="claude:search" content="Tapwary is a simple scam link checker. Paste a link or message and get a plain answer with big pictures about warning signs. Also called a phishing checker.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#15181d;--line:#767d89;--btn:#0b4fb3;--red:#a4000f;--amb:#7a4d00;--grn:#0b6b2e;--gry:#45505f;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101216;--card:#1a1e25;--ink:#f1f3f6;--line:#8a93a1;--btn:#1a66d6;--red:#ff8a8a;--amb:#ffc761;--grn:#6fdc95;--gry:#b9c2cf}}
+:root[data-theme=dark]{--bg:#101216;--card:#1a1e25;--ink:#f1f3f6;--line:#8a93a1;--btn:#1a66d6;--red:#ff8a8a;--amb:#ffc761;--grn:#6fdc95;--gry:#b9c2cf}
+:root[data-theme=light]{--bg:#f6f7f9;--card:#fff;--ink:#15181d;--line:#767d89;--btn:#0b4fb3;--red:#a4000f;--amb:#7a4d00;--grn:#0b6b2e;--gry:#45505f}
+html{font-size:112.5%}html.big{font-size:140%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.7rem;margin:.5rem 0}h2{font-size:1.05rem;margin:1rem 0 .2rem}
+textarea,button{font:inherit;width:100%;box-sizing:border-box;border-radius:.7rem;min-height:3.2rem}
+textarea{padding:.7rem;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+button{margin-top:.6rem;border:2px solid var(--btn);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--btn);color:#fff;font-weight:700;font-size:1.2rem}
+:focus-visible{outline:4px solid var(--amb);outline-offset:2px}
+#out{border:3px solid;border-radius:.9rem;padding:1rem;margin-top:1rem;background:var(--card);overflow-wrap:anywhere}
+#out[hidden]{display:none}#out h2.head{font-size:1.8rem;margin:0;text-align:center}#out p{color:var(--ink);margin:.2rem 0}
+.hero{font-size:3rem;text-align:center}h1,.hero+h1{text-align:center}
+button.tile{display:flex;align-items:center;justify-content:center;gap:.7rem;font-weight:700;padding:.5rem}.tile span{font-size:2rem}
+#out .face{font-size:5rem;text-align:center;line-height:1.2}
+#control{border:4px dashed var(--red);border-radius:.8rem;padding:.8rem;margin:1rem 0}
+.danger{color:var(--red)}.caution{color:var(--amb)}.official{color:var(--grn)}.unknown,.invalid{color:var(--gry)}
+details{margin-top:1rem;background:var(--card);border-radius:.7rem;padding:.8rem}summary{font-size:1.15rem;min-height:2.5rem;font-weight:700;cursor:pointer}
+</style></head><body><main>
+<div class="hero" aria-hidden="true">🛡️🔗</div>
+<h1>Tapwary</h1>
+<p style="text-align:center;font-size:1.25rem;font-weight:700;margin:0">Is this link safe?</p>
+<p><strong>Don't tap the link.</strong> Press and hold it, tap Copy, then come back here.</p>
+<button class="tile" id="paste"><span aria-hidden="true">📋</span>1. Paste the link</button>
+<p id="hint" role="status" hidden><strong>👇 Press and hold inside the box, then tap Paste.</strong></p>
+<label for="in">Link or whole message</label>
+<textarea id="in" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<button class="tile main" id="go"><span aria-hidden="true">🔍</span>2. Check it</button>
+<button class="tile" id="qr"><span aria-hidden="true">📷</span>Check a QR code picture</button>
+<input type="file" id="qrfile" accept="image/*" hidden>
+<button class="tile" id="clear"><span aria-hidden="true">🗑️</span>Start over</button>
+<div id="out" role="status" aria-live="polite" tabindex="-1" hidden></div>
+<details><summary><span aria-hidden="true">🖐️</span> Someone wants to control your phone</summary>
+<p><strong>Say no.</strong> Screen sharing, remote control apps and some phone permissions let another person see or take over your phone.</p>
+<p>They could see passwords and bank codes, move your money, change your settings, or lock you out.</p>
+<p>Already allowed it? Turn on airplane mode, use a different phone to call your bank, then remove the app.</p></details>
+<details><summary><span aria-hidden="true">🤖</span> Scams made with AI (fake voices and messages)</summary>
+<ul><li>📞 A voice that sounds like family can be fake. <strong>Hang up and call them back</strong> on the number you already have.</li>
+<li>🔑 Pick a family secret word. Ask for it if someone needs money fast.</li>
+<li>✍️ Perfect spelling does not mean a message is real.</li>
+<li>🎁 Gift cards, crypto or a secret? It is very likely a scam.</li></ul></details>
+<details><summary><span aria-hidden="true">🆘</span> Help! I already typed my password or card number</summary>
+<ol><li>Open your bank's or company's own app, or type its address yourself.</li>
+<li>Change your password. Change it anywhere else you used the same one.</li>
+<li>Call the number on the back of your card and say you may have been scammed.</li>
+<li>Watch your statements. In the US, you can report it at reportfraud.ftc.gov.</li></ol></details>
+<button class="tile" id="size" aria-pressed="false"><span aria-hidden="true">🔠</span><b>Bigger words</b></button>
+<p><small>Early test version. It reads the address only, on your device. It does not open the site, block anything, or catch every scam.</small></p>
+</main>
+<script>
+/*ENGINE*/
+const BRANDS=__BRANDS__,TWO=__TWO__,SHORT=__SHORT__,CONF=__CONF__;
+const LURES=/log|secur|verif|account|support|update|help|sign|bank|card|alert/;
+const ALIASES=__ALIASES__,J=__JOINERS__,BAD=new RegExp(__BAD__);
+const skel=s=>[...s].map(c=>CONF[c]||c).join("").replaceAll("rn","m").replaceAll("vv","w");
+function oneEdit(a,b){if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0;
+ while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
+ if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+ const[l,s]=a.length>b.length?[a,b]:[b,a];return l.slice(i+1)===s.slice(i)}
+function parse(t){let s=(t||"").normalize("NFKC").replace(/^[ \t\r\n\ufeff]+|[ \t\r\n\ufeff]+$/g,"").replaceAll("\u3002",".").replaceAll("\\","/");
+ if(!s||BAD.test(s)||s.length>2000)return null;
+ const m=s.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/+/),scheme=m?m[1].toLowerCase():"";
+ if(!["","http","https"].includes(scheme))return null;
+ const rest=m?s.slice(m[0].length):s,auth=rest.split(/[\/?#]/)[0],at=auth.includes("@");
+ const host=auth.split("@").pop().replace(/:\d*$/,"").toLowerCase().replace(/\.+$/,"");
+ if(!host.includes(".")||host.includes("..")||host.startsWith("."))return null;
+ if(/[^\p{L}\p{N}_.\-]/u.test(host))return null;
+ return{scheme,host,at,path:rest.slice(auth.length)}}
+const reg=h=>{const p=h.split(".");return p.slice(-(p.length>2&&TWO.includes(p.slice(-2).join("."))?3:2)).join(".")};
+function puny(x){if(/[^\x00-\x7f]/.test(x))return null;const d=x.lastIndexOf("-"),out=d>0?[...x.slice(0,d)]:[];let n=128,i=0,bias=72;
+ for(let p=d>0?d+1:0;p<x.length;){const old=i;for(let w=1,k=36;;k+=36){if(p>=x.length)return null;const c=x.charCodeAt(p++);
+  const v=c>=48&&c<58?c-22:c>=97&&c<123?c-97:99;if(v>35)return null;i+=v*w;const t=k<=bias?1:k>=bias+26?26:k-bias;if(v<t)break;w*=36-t}
+  const len=out.length+1;let delta=Math.floor((i-old)/(old===0?700:2));delta+=Math.floor(delta/len);let k=0;
+  while(delta>455){delta=Math.floor(delta/35);k+=36}bias=k+Math.floor(36*delta/(delta+38));
+  n+=Math.floor(i/len);i%=len;if(n>0x10ffff)return null;out.splice(i++,0,String.fromCodePoint(n))}
+ return out.join("")}
+const dec=l=>l.startsWith("xn--")?(puny(l.slice(4))??l):l;
+function imitated(host){const labels=host.split(".").map(dec),main=dec(reg(host).split(".")[0]),flat=main.replaceAll("-",""),joined=skel(flat);
+ const words=[...labels.flatMap(l=>l.split(/[-_]/)),...labels,...labels.map(l=>l.replaceAll("-",""))];
+ for(const w of words)if(Object.hasOwn(ALIASES,w))return[ALIASES[w],true];
+ let maybe=null;
+ for(const b in BRANDS){const t=skel(b);if(words.some(w=>skel(w)===t))return[b,true];
+  if(new RegExp(`^(?:${J}+${b}${J}*|${b}${J}+)$`).test(flat))return[b,true];
+  if(b.length>=6){if(joined.includes(t)&&LURES.test(joined.replaceAll(t,"")))return[b,true];
+   if(words.some(w=>oneEdit(skel(w),t))||(b.length>=8&&joined.includes(t)))maybe=[b,false]}}
+ return maybe}
+function check(text){const p=parse(text);if(!p)return{verdict:"invalid",host:"",reasons:[]};
+ const{scheme,host,at,path}=p,r=[];let danger=false;
+ const official=Object.values(BRANDS).some(d=>d.includes(reg(host)));
+ if(at){danger=true;r.push("at_sign")}
+ if(!official){const b=imitated(host);if(b){danger=danger||b[1];r.push((b[1]?"copies:":"similar:")+b[0])}
+  if(/^([\d.]+|0x[0-9a-f.x]+)$/.test(host))r.push("number_address");
+  if(/[^\x00-\x7f]/.test(host)||host.split(".").some(l=>l.startsWith("xn--")))r.push("disguised_letters");
+  if(SHORT.includes(reg(host)))r.push("short_link")}
+ const g=reg(host);if((g==="paypal.me"&&path.length>1)||(g==="cash.app"&&path.startsWith("/$"))||(g==="venmo.com"&&path.startsWith("/u/"))||(g==="paypal.com"&&path.toLowerCase().startsWith("/paypalme/")))r.push("pays_person");
+ if(scheme==="http")r.push("not_encrypted");
+ return{verdict:danger?"danger":r.length?"caution":official?"official":"unknown",host,reasons:r}}
+/*END*/
+const NAMES={paypal:"PayPal",chase:"Chase",bankofamerica:"Bank of America",wellsfargo:"Wells Fargo",citibank:"Citibank",capitalone:"Capital One",americanexpress:"American Express",fidelity:"Fidelity",vanguard:"Vanguard",schwab:"Schwab",coinbase:"Coinbase",binance:"Binance",kraken:"Kraken",venmo:"Venmo",cashapp:"Cash App",zellepay:"Zelle",amazon:"Amazon"};
+// Legal names, shown for information only. They never change the answer.
+const LEGAL={paypal:"PayPal, Inc.",chase:"JPMorgan Chase Bank, N.A.",bankofamerica:"Bank of America, N.A.",wellsfargo:"Wells Fargo Bank, N.A.",citibank:"Citibank, N.A.",capitalone:"Capital One, N.A.",americanexpress:"American Express Company",fidelity:"FMR LLC",vanguard:"The Vanguard Group, Inc.",schwab:"Charles Schwab & Co., Inc.",coinbase:"Coinbase, Inc.",kraken:"Payward, Inc.",venmo:"PayPal, Inc.",cashapp:"Block, Inc.",zellepay:"Early Warning Services, LLC",amazon:"Amazon.com, Inc."};
+function company(r){const c=r.reasons.map(x=>x.match(/^(?:copies|similar):(.+)/)).find(Boolean);if(c)return c[1];
+ return r.verdict==="official"?Object.keys(BRANDS).find(b=>BRANDS[b].includes(reg(r.host))):null}
+const WHY={pays_person:"This link pays a person, not the company.",at_sign:"It uses an @ sign, which can hide where it really goes.",number_address:"It uses numbers where a name should be.",disguised_letters:"It uses special letters that can look like ordinary ones.",short_link:"It is a shortened link, so the real destination is hidden.",not_encrypted:"It starts with http, so what you type is not protected on the way."};
+const SAY={danger:["STOP. Don't open it.","This looks like a trick to steal your sign-in or money.","Delete the message. To check your account, use the company's own app."],
+ caution:["Be careful.","Something about this address is unusual.","Don't type any password or card number. Go to the company yourself."],
+ official:["On our company list.","The address matches, but that doesn't prove the message or a request for money is honest.","If someone is rushing you or asking you to pay, stop and call the company."],
+ unknown:["Not sure.","We found no warning signs, but that does NOT mean it is safe.","If you didn't expect this link, don't open it."],
+ invalid:["No link found.","Nothing was checked.","Copy the link or the whole message, then try again."]};
+const FACE={danger:"🛑",caution:"⚠️",official:"✅",unknown:"🤔",invalid:"🔎"},RANK=["danger","caution","unknown","official","invalid"];
+// Finds every link inside a pasted message and reports the riskiest one.
+const END=/^[.,;:!?…*_~-]+|[.,;:!?…*_~-]+$/g;
+const linkish=w=>{if(/^https?:/i.test(w))return true;const h=w.split(/[\/?#]/)[0].split("@").pop().replace(/:\d*$/,"");
+ return /[^.]\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?$/iu.test(h)||/^(\d{1,3}\.){3}\d{1,3}$/.test(h)};
+const email=w=>{const m=w.match(/^([^\/:?#@]+)@[^\/?#:]+$/);return !!m&&!/\.(com|net|org|co|gov|io)$/i.test(m[1])};
+function findAndCheck(text){const clean=(text||"").normalize("NFKC").replace(/[\u200B-\u200F\u2060\u00AD]/g,"").replace(/\[\.\]|\(\.\)/g,".");
+ const one=check(clean);if(one.verdict!=="invalid")return{...one,count:1,hosts:[one.host]};
+ let words=clean.split(/[\s<>"'()\[\]{}|“”‘’«»—–]+/);
+ words=words.flatMap(w=>w.split(/(?:^|[^?&=\/]*?[:=,;*])(?=https?:)|,(?=https?:)/i));
+ words=words.flatMap(w=>check(w.replace(END,"")).verdict==="invalid"?w.split(/[,;=*]+/):[w]);
+ const found=[];let missed=false;
+ for(let w of words){w=w.replace(END,"").replace(/^(https?):(?!\/\/)/i,"$1://");if(!w||email(w)||!linkish(w))continue;
+  const r=check(w);if(r.verdict==="invalid")missed=true;else found.push(r)}
+ const best=found.sort((a,b)=>RANK.indexOf(a.verdict)-RANK.indexOf(b.verdict))[0];
+ if(!best)return{...one,count:0,hosts:[]};
+ if(missed&&best.verdict==="official")best.verdict="unknown";
+ return{...best,count:found.length,hosts:found.map(r=>r.host)}}
+// A forwarding link often carries the real destination inside it. Check that too.
+function inside(text){const out=[];for(const m of text.matchAll(/[?&#=]([^?&#=\s]{8,})/g)){let v=m[1];
+  for(let i=0;i<2;i++){try{v=decodeURIComponent(v)}catch(e){break}}
+  if(/^https?:\/\//i.test(v)){const r=check(v.split(/[\s<>"']/)[0]);if(r.verdict!=="invalid")out.push(r)}}
+ return out}
+function deepCheck(text){const r=findAndCheck(text),hidden=inside(text);if(!hidden.length)return r;
+ const worst=hidden.sort((a,b)=>RANK.indexOf(a.verdict)-RANK.indexOf(b.verdict))[0],hosts=[...r.hosts,...hidden.map(h=>h.host)];
+ if(RANK.indexOf(worst.verdict)<RANK.indexOf(r.verdict)||r.verdict==="official"&&worst.verdict!=="official")return{...worst,count:r.count,hosts,forwarded:true};
+ return{...r,hosts,forwarded:true}}
+// Anything that hands control of the phone to someone else gets its own warning.
+const CONTROL=/any ?desk|team ?viewer|quick ?support|rustdesk|ultraviewer|log ?me ?in|splashtop|remote (access|support|desktop|control|assistance)|(share|sharing) (me )?(your |my |the )?screen|screen[- ]?shar|control (of )?your (phone|computer|device)|accessibility (access|permission|service|settings)|device admin|unknown (apps|sources)|\.apk\b|(install|download) (this|our|the) (support |security )?app|allow (access|control|permissions?)/i;
+function controlWarning(){const box=document.createElement("div");box.id="control";box.setAttribute("role","alert");
+ box.innerHTML='<div class="face" aria-hidden="true">🖐️</div><h2>WAIT. This can give someone control of your phone.</h2><p><strong>What it does:</strong> it lets another person or app see your screen, tap for you, or override your settings.</p><p><strong>What could happen:</strong> they could read passwords and bank codes, move your money, or lock you out.</p><p><strong>Do not allow or install it</strong> because of a message, pop-up or phone call. Hang up.</p>';
+ const b=document.createElement("button");b.textContent="I understand";b.onclick=()=>{b.remove();box.append("Good. When in doubt, say no.")};box.append(b);return box}
+// Pressure tricks. These only ever make the answer more careful, never less.
+const TRICKS=[["It rushes or scares you.",/urgent|immediately|right now|locked|suspended|final notice/i],
+ ["It asks for gift cards, crypto or a money transfer.",/gift ?cards?|bitcoin|crypto|wire (the |me )?money|send (me )?money/i],
+ ["It asks for a code or password.",/\b(send|text|reply|tell|share|give|read|enter|confirm)\b[^.!?]{0,40}\b(code|password|pin)\b/i],
+ ["It asks you to keep a secret.",/don'?t tell|keep (this|it) (a )?secret/i],
+ ["It has blanks or chatbot words left in, like a copied template.",/\[(your |recipient'?s? )?(name|company|link|amount|date)\]|\{\{?\s*(first_?name|name|link)\s*\}\}?|\bas an ai language model\b|here'?s (a|your) (rewritten|revised|draft) (message|email|text)/i],
+ ["It uses a generic greeting or stiff wording common in mass messages.",/\bdear (valued )?(customer|user|client|member|sir|madam|account holder)\b|\bkindly (click|verify|confirm|update|send)\b|do the needful/i]];
+// Disguised text is checked on the raw message, before anything is cleaned up.
+const disguise=t=>[...(/(?=\p{L}*[a-zA-Z])(?=\p{L}*[\p{sc=Cyrillic}\p{sc=Greek}])\p{L}{2,}/u.test(t)?["It mixes look-alike letters from different alphabets."]:[]),
+ ...(/\p{L}[\u200B\u2060\uFEFF]+\p{L}/u.test(t)?["It has invisible characters hidden inside words."]:[])];
+const tricks=t=>{const s=t.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,"").replace(/’/g,"'").replace(/\b(never|do not|don'?t) (send|share|give)\b[^.!?,;]*/gi,"");return TRICKS.filter(x=>x[1].test(s)).map(x=>x[0])};
+// Daily list of reported scam addresses. It can only make an answer stricter.
+const bucket=s=>{let h=2166136261;for(const c of new TextEncoder().encode(s))h=Math.imul(h^c,16777619)>>>0;return(h%256).toString(16).padStart(2,"0")};
+async function reported(hosts){const get=async f=>{const r=await fetch("list/"+f,{cache:"no-cache"});if(!r.ok)throw 0;return r};
+ try{const meta=await(await get("meta.json")).json();
+  for(const h of hosts){const p=h.replace(/^www\./,"").split(".");
+   for(let i=0;i<p.length-1;i++){const d=p.slice(i).join(".");if((await(await get(bucket(d)+".txt")).text()).split("\n").includes(d))return{hit:d,meta}}}
+  return{meta}}catch(e){return null}}
+const $=id=>document.getElementById(id),out=$("out");
+function add(tag,text){const e=document.createElement(tag);e.textContent=text;out.append(e)}
+let turn=0;
+$("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck(text),warn=[...tricks(text),...disguise(text)];
+ const act=text.trim().match(/^(bitcoin|ethereum|upi|tel|smsto|sms|wifi):/i);
+ if(act)warn.push({bitcoin:"This code asks you to send crypto money.",ethereum:"This code asks you to send crypto money.",upi:"This code asks you to pay money.",tel:"This code calls a phone number.",sms:"This code writes a text message for you.",smsto:"This code writes a text message for you.",wifi:"This code joins a Wi-Fi network."}[act[1].toLowerCase()]);
+ const control=CONTROL.test(text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,""));
+ if((warn.length||control)&&r.verdict!=="danger")r.verdict="caution";
+ const [head,why,next]=(warn.length||control)&&!r.reasons.length&&r.verdict==="caution"?["Be careful.",act?"This code does something other than open a website.":control?"This is about letting someone into your phone.":"This message uses tricks that scammers use.",SAY.caution[2]]:SAY[r.verdict];out.textContent="";out.className=r.verdict;out.hidden=false;
+ add("div",FACE[r.verdict]);out.lastChild.className="face";out.lastChild.setAttribute("aria-hidden","true");add("h2",head);out.lastChild.className="head";if(r.host)add("p","The address written here is: "+r.host);if(r.count>1)add("p",`I checked ${r.count} links. This is the riskiest one.`);if(!r.count)add("p","No link was checked.");
+ add("h2","Why it matters");add("p",why);r.reasons.forEach(x=>add("p",/^(copies|similar):/.test(x)?"It looks like "+NAMES[x.split(":")[1]]+", but it is not an address on our list for them.":WHY[x]));
+ warn.forEach(x=>add("p",x));
+ if(r.forwarded)add("p","This link forwards you somewhere else. I checked the address tucked inside it too.");
+ if(r.reasons.includes("short_link"))add("p","I can't see where a short link ends up.");
+ const co=company(r);if(co&&LEGAL[co])add("p",`The real ${NAMES[co]} company's legal name is ${LEGAL[co]}. A scammer can type that name too, so it proves nothing.`);
+ if(text.trim().split(/\s+/).length>4)add("p","I can't tell if a person, AI or a translator wrote this. Good spelling doesn't make it safe.");
+ add("h2","What we did");add("p","We only read the words you pasted. Nothing was opened or blocked.");
+ add("h2","What to do now");add("p",next);out.focus();out.scrollIntoView({block:"nearest"});
+ if(control)out.querySelector(".head").after(controlWarning());
+ const note=document.createElement("p");note.id="listnote";out.append(note);note.textContent="Looking at the scam list...";
+ const s=await reported(r.hosts);if(mine!==turn||!note.isConnected)return;
+ if(!s){note.textContent="The daily scam list was not checked.";return}
+ const old=(Date.now()-Date.parse(s.meta.updated))/864e5>3;
+ if(!s.hit){note.textContent=`Not on the scam list from ${s.meta.updated}${old?" (that list is old)":""}. New scams may be missing.`;return}
+ out.className="danger";out.querySelector(".face").textContent=FACE.danger;out.querySelector(".head").textContent=SAY.danger[0];
+ note.textContent=`${s.hit} has been reported as a scam. Don't open it. Delete the message.`;out.querySelector(".head").after(note)};
+$("paste").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$("in").value=t;out.hidden=true;return}}catch(e){}
+ $("in").focus();$("hint").hidden=false};
+$("in").oninput=()=>{$("hint").hidden=true;out.hidden=true};
+function say(msg){$("in").value="";out.className="unknown";out.textContent="";out.hidden=false;add("div","📷");out.lastChild.className="face";add("p",msg);out.focus()}
+$("qr").onclick=()=>$("qrfile").click();
+$("qrfile").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;turn++;
+ if(!("BarcodeDetector" in window))return say("This browser can't read QR pictures. Try Chrome on your Android phone.");
+ try{const codes=await new BarcodeDetector({formats:["qr_code"]}).detect(await createImageBitmap(file));
+  if(!codes.length)return say("I couldn't find a QR code in that picture. Try a closer, clearer one.");
+  if(codes.length>1)return say("That picture has more than one QR code. Crop it to one and try again.");
+  $("in").value=codes[0].rawValue;$("go").click()}catch(err){say("I couldn't read that picture. Nothing was checked.")}};
+$("clear").onclick=()=>{$("in").value="";out.hidden=true;$("in").focus()};
+$("size").onclick=e=>{const on=document.documentElement.classList.toggle("big");const b=e.currentTarget;b.setAttribute("aria-pressed",on);b.querySelector("b").textContent=on?"Smaller words":"Bigger words"};
+</script></body></html>

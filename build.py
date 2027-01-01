@@ -1,0 +1,6 @@
+import json, linkcheck as L
+s = open("page.html", encoding="utf-8").read()
+for k, v in {"__BRANDS__": L.BRANDS, "__ALIASES__": L.ALIASES, "__JOINERS__": L.JOINERS, "__BAD__": L.BAD_CHARS, "__TWO__": sorted(L.TWO_PART), "__SHORT__": sorted(L.SHORTENERS),
+             "__CONF__": {chr(a): b for a, b in L.CONFUSABLE.items()}}.items():
+    s = s.replace(k, json.dumps(v, ensure_ascii=False))
+open("link-checker.html", "w", encoding="utf-8").write(s)

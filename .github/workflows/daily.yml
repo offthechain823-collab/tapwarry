@@ -1,0 +1,24 @@
+name: Daily scam list
+on:
+  schedule: [{cron: "17 9 * * *"}]
+  workflow_dispatch:
+  push: {branches: [main]}
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.deploy.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: python3 -m unittest
+      - run: python3 build.py && mkdir -p site && cp link-checker.html site/index.html
+      - run: |
+          PREV=$(curl -fs "${{ steps.pages.outputs.base_url }}/list/meta.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['count'])" || echo 0)
+          python3 update_list.py --previous "$PREV"
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
+        id: deploy
