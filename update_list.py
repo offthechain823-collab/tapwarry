@@ -10,6 +10,12 @@ PROTECTED = {d for v in BRANDS.values() for d in v} | {
     "microsoft.com", "outlook.com", "github.com", "github.io", "irs.gov", "usps.com", "ups.com",
     "fedex.com", "walmart.com", "wikipedia.org", "blogspot.com", "weebly.com", "web.app",
     "pages.dev", "vercel.app", "netlify.app", "co.uk", "com.au"}
+# Whole-site entries for these are dropped. Scam pages on their subdomains still list.
+# Dropping them never counts toward rejecting an update.
+SHARED = set("""amazonaws.com cloudfront.net azurewebsites.net windows.net googleapis.com appspot.com firebaseapp.com
+workers.dev r2.dev glitch.me webflow.io wixsite.com duckdns.org godaddysites.com 000webhostapp.com herokuapp.com
+yahoo.com cloudflare.com dropbox.com linkedin.com twitter.com x.com whatsapp.com
+co.nz co.in co.jp com.br com.mx org.uk gov.uk""".split())
 DOMAIN = re.compile(r"(?=.{4,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]+")
 
 class Rejected(Exception):
@@ -21,7 +27,7 @@ def clean(text, previous=0, minimum=1000):
     good = {l.removeprefix("www.") for l in lines if DOMAIN.fullmatch(l)}
     bad_lines = sum(1 for l in lines if not DOMAIN.fullmatch(l))
     hits = good & PROTECTED
-    good -= PROTECTED
+    good -= PROTECTED | SHARED
     if len(good) < minimum:
         raise Rejected(f"only {len(good)} usable entries")
     if bad_lines > len(lines) * 0.05:
@@ -35,7 +41,7 @@ def clean(text, previous=0, minimum=1000):
 def approved(text):
     """Reports the owner has reviewed. Bad lines and protected sites are skipped."""
     lines = (l.strip().lower().rstrip(".").removeprefix("www.") for l in text.splitlines())
-    return {l for l in lines if DOMAIN.fullmatch(l) and l not in PROTECTED}
+    return {l for l in lines if DOMAIN.fullmatch(l) and l not in PROTECTED | SHARED}
 
 def bucket(host):
     h = 2166136261

@@ -11,6 +11,12 @@ class Update(unittest.TestCase):
         found = clean(GOOD + "\npaypal.com\nwww.chase.com\ngoogle.com")
         self.assertFalse(found & {"paypal.com", "chase.com", "google.com"})
 
+    def test_shared_sites_are_dropped_not_rejected(self):
+        shared = "amazonaws.com duckdns.org yahoo.com co.nz co.in cloudflare.com godaddysites.com wixsite.com glitch.me x.com r2.dev".split()
+        found = clean(GOOD + "\n" + "\n".join(shared) + "\nbad.duckdns.org")
+        self.assertFalse(found & set(shared))
+        self.assertIn("bad.duckdns.org", found)
+
     def test_approved_reports(self):
         text = "# note\nWWW.Bad-Shop.example\npaypal.com\nhttps://x.example/login\n\n"
         self.assertEqual(approved(text), {"bad-shop.example"})

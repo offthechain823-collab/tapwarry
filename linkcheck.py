@@ -1,6 +1,7 @@
 """Financial Shield link checker. Reads the address text only; never opens it.
 Standard library only. Verdicts: danger, caution, official, unknown, invalid."""
 import re, sys, unicodedata
+from urllib.parse import unquote
 
 BRANDS = {  # official registrable domains; extend via config, verify before adding
     "paypal": ["paypal.com", "paypal.me"], "chase": ["chase.com", "chase.co.uk"],
@@ -51,6 +52,7 @@ def parse(text):
     """Return (scheme, host, had_at_sign) or None."""
     s = unicodedata.normalize("NFKC", text or "").strip(" \t\r\n\ufeff").replace("\u3002", ".")
     s = s.replace("\\", "/")
+    s, hidden = re.subn(r"[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2060-\u2064\ufe00-\ufe0f]", "", s)
     if not s or re.search(BAD_CHARS, s) or len(s) > 2000:
         return None
     m = re.match(r"^([a-zA-Z][a-zA-Z0-9+.-]*)://+", s)
@@ -61,12 +63,16 @@ def parse(text):
     auth = re.split(r"[/?#]", rest)[0]
     had_at = "@" in auth
     host = auth.split("@")[-1]
-    host = re.sub(r":\d*$", "", host).lower().rstrip(".")
-    if "." not in host or ".." in host or host.startswith("."):
+    host = re.sub(r":\d*$", "", host)
+    if "%" in host:
+        host, hidden = unicodedata.normalize("NFKC", unquote(host)), hidden + 1
+    host = host.lower().rstrip(".")
+    number = bool(scheme) and re.fullmatch(r"0x[0-9a-f]+|\d{8,10}", host)
+    if ("." not in host and not number) or ".." in host or host.startswith("."):
         return None
     if re.search(r"[^\w.\-]", host):
         return None
-    return scheme, host, had_at, rest[len(auth):]
+    return scheme, host, had_at, rest[len(auth):], hidden > 0
 
 def registrable(host):
     p = host.split(".")
@@ -112,7 +118,7 @@ def check(text):
     parsed = parse(text)
     if not parsed:
         return {"verdict": "invalid", "host": "", "reasons": []}
-    scheme, host, had_at, path = parsed
+    scheme, host, had_at, path, hidden = parsed
     reasons, danger = [], False
     official = any(registrable(host) in d for d in BRANDS.values())
     if had_at:
@@ -141,6 +147,11 @@ def check(text):
             or (reg == "venmo.com" and path.startswith("/u/"))
             or (reg == "paypal.com" and path.lower().startswith("/paypalme/"))):
         reasons.append("pays_person")
+    if hidden:
+        reasons.append("hidden_characters")
+    if official and (re.match(r"/(url|amp|redirect|l\.php)([/?#]|$)", path, re.I) or re.search(
+            r"[?&#](url|u|q|next|redirect|redirect_uri|redirect_url|continue|dest|destination|target|goto|return|returnurl)=(https?(:|%3a)|//|%2f%2f)", path, re.I)):
+        reasons.append("forwards")
     if scheme == "http":
         reasons.append("not_encrypted")
     verdict = "danger" if danger else "caution" if reasons else "official" if official else "unknown"

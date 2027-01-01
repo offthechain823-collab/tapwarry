@@ -20,7 +20,7 @@ with sync_playwright() as p:
         assert pg.get_attribute("#out", "class") == cls, codes
     for text, cls in [("https://www.google.com/url?q=https%3A%2F%2Fpaypa1.com%2Flogin", "danger"),
                       ("https://amazon.com/r?url=http://evil.example", "caution"),
-                      ("https://amazon.com/r?url=https://evil.example", "unknown"),
+                      ("https://amazon.com/r?url=https://evil.example", "caution"),
                       ("https://amazon.com/s?k=shoes", "official")]:
         pg.fill("#in", text); pg.click("#go")
         assert pg.get_attribute("#out", "class") == cls, (text, pg.inner_text("#out"))

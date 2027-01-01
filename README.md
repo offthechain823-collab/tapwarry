@@ -8,7 +8,7 @@ linkcheck.py (engine) · page.html (phone page source) · build.py (makes link-c
 cases.json, test_linkcheck.py, test_parity.js, evaluate.py, browser_help.py, browser_messages.py, browser_page.py browser_list.py browser_qr.py (tests)
 
 ## Run
-python3 build.py && python3 -m unittest && node test_parity.js && python3 browser_page.py && python3 browser_list.py && python3 browser_qr.py
+python3 build.py && python3 -m unittest && node test_parity.js && python3 browser_page.py && python3 browser_list.py && python3 browser_qr.py && python3 browser_attacks.py
 (The page test needs Playwright with Chromium.)
 
 ## Last results
