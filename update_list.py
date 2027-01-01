@@ -32,6 +32,11 @@ def clean(text, previous=0, minimum=1000):
         raise Rejected(f"size jumped from {previous} to {len(good)}")
     return good
 
+def approved(text):
+    """Reports the owner has reviewed. Bad lines and protected sites are skipped."""
+    lines = (l.strip().lower().rstrip(".").removeprefix("www.") for l in text.splitlines())
+    return {l for l in lines if DOMAIN.fullmatch(l) and l not in PROTECTED}
+
 def bucket(host):
     h = 2166136261
     for byte in host.encode():
@@ -59,5 +64,9 @@ if __name__ == "__main__":
         found = clean(text, a.previous)
     except Rejected as e:
         sys.exit(f"Update rejected: {e}")
+    extra = pathlib.Path(__file__).with_name("approved.txt")
+    # Added after the size checks, so reports never skew them.
+    mine = approved(extra.read_text("utf-8")) if extra.exists() else set()
+    found |= mine
     write(found, pathlib.Path(a.out))
     print(f"{len(found)} scam addresses")

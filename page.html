@@ -203,6 +203,14 @@ async function reported(hosts){const get=async f=>{const r=await fetch("list/"+f
   return{meta}}catch(e){return null}}
 const $=id=>document.getElementById(id),out=$("out");
 function add(tag,text){const e=document.createElement(tag);e.textContent=text;out.append(e)}
+// A report carries only the website address, never the pasted message.
+function reportLink(host){const h=(host||"").toLowerCase().replace(/\.$/,"").replace(/^www\./,"");
+ if(!/^([a-z0-9_-]+\.)+[a-z][a-z0-9-]+$/.test(h))return;
+ const box=document.createElement("div");box.id="report";
+ const a=document.createElement("a");a.textContent="Report this address as a scam";a.target="_blank";a.rel="noopener noreferrer";
+ a.href="https://github.com/offthechain823-collab/tapwarry/issues/new?"+new URLSearchParams({title:"Scam report: "+h,body:"Address: "+h});
+ const p=document.createElement("p");p.textContent=`This sends only "${h}". You need a free GitHub account. Your report and account name will be public. A person checks it before it is listed.`;
+ box.append(a,p);out.append(box)}
 let turn=0;
 $("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck(text),warn=[...tricks(text),...disguise(text)];
  const act=text.trim().match(/^(bitcoin|ethereum|upi|tel|smsto|sms|wifi):/i);
@@ -220,11 +228,13 @@ $("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck
  add("h2","What we did");add("p","We only read the words you pasted. Nothing was opened or blocked.");
  add("h2","What to do now");add("p",next);out.focus();out.scrollIntoView({block:"nearest"});
  if(control)out.querySelector(".head").after(controlWarning());
+ if(r.verdict!=="official")reportLink(r.host);
  const note=document.createElement("p");note.id="listnote";out.append(note);note.textContent="Looking at the scam list...";
  const s=await reported(r.hosts);if(mine!==turn||!note.isConnected)return;
  if(!s){note.textContent="The daily scam list was not checked.";return}
  const old=(Date.now()-Date.parse(s.meta.updated))/864e5>3;
  if(!s.hit){note.textContent=`Not on the scam list from ${s.meta.updated}${old?" (that list is old)":""}. New scams may be missing.`;return}
+ out.querySelector("#report")?.remove();
  out.className="danger";out.querySelector(".face").textContent=FACE.danger;out.querySelector(".head").textContent=SAY.danger[0];
  note.textContent=`${s.hit} has been reported as a scam. Don't open it. Delete the message.`;out.querySelector(".head").after(note)};
 $("paste").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$("in").value=t;out.hidden=true;return}}catch(e){}

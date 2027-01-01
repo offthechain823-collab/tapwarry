@@ -1,5 +1,5 @@
 import unittest
-from update_list import clean, Rejected
+from update_list import approved, clean, Rejected
 
 GOOD = "\n".join(f"scam{i}.example" for i in range(2000))
 
@@ -10,6 +10,10 @@ class Update(unittest.TestCase):
     def test_real_sites_are_never_listed(self):
         found = clean(GOOD + "\npaypal.com\nwww.chase.com\ngoogle.com")
         self.assertFalse(found & {"paypal.com", "chase.com", "google.com"})
+
+    def test_approved_reports(self):
+        text = "# note\nWWW.Bad-Shop.example\npaypal.com\nhttps://x.example/login\n\n"
+        self.assertEqual(approved(text), {"bad-shop.example"})
 
     def test_poisoned_or_broken_lists_are_rejected(self):
         protected = "paypal.com chase.com google.com apple.com amazon.com irs.gov ups.com fedex.com github.com venmo.com kraken.com".split()

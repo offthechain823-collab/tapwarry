@@ -1,0 +1,1 @@
+# Scam reports you have checked. One website address per line, like: bad-shop.example

@@ -43,3 +43,8 @@ Not started: device protection, recovery engine, assistant, subscriptions, share
 evaluate.py, my own hand-made examples: before 4/28 bad addresses flagged, after 28/28; 0/34 false alarms both times.
 The rules were written against these same examples, so this is NOT an accuracy rate. Test on unseen real links next.
 A check takes about 0.03 ms on the build computer (measured before this round; phone not measured).
+
+## Reports from people
+The result screen links to a prefilled GitHub issue holding only the website address. Nothing is listed automatically.
+To approve one, check it, add the address as a line in approved.txt, and commit. The list republishes on that push.
+Do not open a reported link to check it.
