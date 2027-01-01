@@ -177,6 +177,8 @@ function deepCheck(text){const r=findAndCheck(text),hidden=inside(text);if(!hidd
  return{...r,hosts,forwarded:true}}
 // Anything that hands control of the phone to someone else gets its own warning.
 const CONTROL=/any ?desk|team ?viewer|quick ?support|rustdesk|ultraviewer|log ?me ?in|splashtop|remote (access|support|desktop|control|assistance)|(share|sharing) (me )?(your |my |the )?screen|screen[- ]?shar|control (of )?your (phone|computer|device)|accessibility (access|permission|service|settings)|device admin|unknown (apps|sources)|\.apk\b|(install|download) (this|our|the) (support |security )?app|allow (access|control|permissions?)/i;
+// Text that is really a command. Running it can hand over the whole device.
+const COMMAND=/\bpowershell(\.exe)?\s+[-\/]|\b(iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(iex|invoke-expression)|\b(curl|wget)\s+[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b|\bmshta(\.exe)?\s+["']?https?:|\bcmd(\.exe)?\s+\/c\s|\badb\s+(shell|install|tcpip|connect)\b|\bpm\s+(install|grant)\s|\bjavascript:\s*\S|\bdata:text\/html|(press|hold)[^.\n]{0,20}\b(windows|win)\b( key)?\s*(\+|and)\s*r\b/i;
 function controlWarning(){const box=document.createElement("div");box.id="control";box.setAttribute("role","alert");
  box.innerHTML='<div class="face" aria-hidden="true">🖐️</div><h2>WAIT. This can give someone control of your phone.</h2><p><strong>What it does:</strong> it lets another person or app see your screen, tap for you, or override your settings.</p><p><strong>What could happen:</strong> they could read passwords and bank codes, move your money, or lock you out.</p><p><strong>Do not allow or install it</strong> because of a message, pop-up or phone call. Hang up.</p>';
  const b=document.createElement("button");b.textContent="I understand";b.onclick=()=>{b.remove();box.append("Good. When in doubt, say no.")};box.append(b);return box}
@@ -231,7 +233,8 @@ $("go").onclick=async()=>{const mine=++turn;const text=$("in").value;
  const r=deepCheck(text),warn=[...tricks(text),...disguise(text)];
  const act=text.trim().match(/^(bitcoin|ethereum|upi|tel|smsto|sms|wifi):/i);
  if(act)warn.push({bitcoin:"This code asks you to send crypto money.",ethereum:"This code asks you to send crypto money.",upi:"This code asks you to pay money.",tel:"This code calls a phone number.",sms:"This code writes a text message for you.",smsto:"This code writes a text message for you.",wifi:"This code joins a Wi-Fi network."}[act[1].toLowerCase()]);
- const control=CONTROL.test(text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,""));
+ const command=COMMAND.test(text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,""));
+ const control=command||CONTROL.test(text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,""));
  if((warn.length||control)&&r.verdict!=="danger")r.verdict="caution";
  const [head,why,next]=(warn.length||control)&&!r.reasons.length&&r.verdict==="caution"?["Be careful.",act?"This code does something other than open a website.":control?"This is about letting someone into your phone.":"This message uses tricks that scammers use.",SAY.caution[2]]:SAY[r.verdict];out.textContent="";out.className=r.verdict;out.hidden=false;
  add("div",FACE[r.verdict]);out.lastChild.className="face";out.lastChild.setAttribute("aria-hidden","true");add("h2",head);out.lastChild.className="head";if(r.host)add("p","The address written here is: "+r.host);if(r.count>1)add("p",`I checked ${r.count} links. This is the riskiest one.`);if(!r.count)add("p","No link was checked.");
@@ -243,7 +246,9 @@ $("go").onclick=async()=>{const mine=++turn;const text=$("in").value;
  if(text.trim().split(/\s+/).length>4)add("p","I can't tell if a person, AI or a translator wrote this. Good spelling doesn't make it safe.");
  add("h2","What we did");add("p","We only read the words you pasted. Nothing was opened or blocked.");
  add("h2","What to do now");add("p",next);out.lastChild.id="next";out.focus();out.scrollIntoView({block:"nearest"});
- if(control)out.querySelector(".head").after(controlWarning());
+ if(control){const box=controlWarning();out.querySelector(".head").after(box);
+  if(command){box.querySelector("h2").textContent="WAIT. This is a command that can take over your device.";
+   box.querySelector("p").textContent="Do not type, paste or run it anywhere. Real companies don't ask you to do this."}}
  // Never invite a report against a company's own address.
  if(!Object.values(BRANDS).some(d=>d.includes(reg(r.host))))reportLink(r.host);
  const note=document.createElement("p");note.id="listnote";out.append(note);note.textContent="Looking at the scam list...";
