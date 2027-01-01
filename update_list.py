@@ -3,7 +3,7 @@ Refuses a suspicious download, so the last good list stays online."""
 import argparse, datetime, json, pathlib, re, sys, urllib.request
 from linkcheck import BRANDS
 
-SOURCE = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt"
+SOURCE = "https://phish.co.za/latest/phishing-domains-ACTIVE.txt"  # download link given in the list project's README
 # Never listed as a whole: big or shared sites that a bad report could knock out.
 PROTECTED = {d for v in BRANDS.values() for d in v} | {
     "google.com", "sites.google.com", "docs.google.com", "youtube.com", "facebook.com", "apple.com",
