@@ -14,6 +14,7 @@ public class ScamListTest {
         check(!list.contains("scam7.example") && list.count() == 0, "empty at first");
         list.update(base + "good/");
         check(list.count() == 3000, "count");
+        check(list.contains("tapwary-test.example"), "test address");
         check(list.contains("scam7.example") && list.contains("www.scam2999.example") && list.contains("a.b.scam1.example"), "listed");
         check(!list.contains("wikipedia.org") && !list.contains("notscam7.example"), "clean");
         for (String bad : new String[] {"short/", "missing/"}) {

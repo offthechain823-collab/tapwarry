@@ -8,6 +8,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -21,6 +22,8 @@ import java.util.regex.Pattern;
  * so looking a site up sends nothing anywhere. No Android code, so it can be tested anywhere.
  */
 public final class ScamList {
+    /** A made-up address (.example never exists), added to the phone's copy to prove list blocking works. */
+    static final String TEST = "tapwary-test.example";
     private final File folder;
     private final Map<String, Set<String>> recent = new LinkedHashMap<String, Set<String>>(64, .75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Set<String>> e) { return size() > 48; }
@@ -115,6 +118,8 @@ public final class ScamList {
             Files.write(new File(next, name).toPath(), data);
         }
         if (expected < 1000 || found != expected) throw new IOException("list was incomplete");
+        Files.write(new File(next, bucket(TEST) + ".txt").toPath(), ("\n" + TEST + "\n").getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.APPEND);
         Files.write(new File(next, "meta.json").toPath(), meta);
         synchronized (this) {
             if (current().exists() && !current().renameTo(old)) throw new IOException("cannot replace");
