@@ -43,20 +43,36 @@ def approved(text):
     lines = (l.strip().lower().rstrip(".").removeprefix("www.") for l in text.splitlines())
     return {l for l in lines if DOMAIN.fullmatch(l) and l not in PROTECTED | SHARED}
 
+# CERT Polska warning list (Poland's national response team).
+EXTRA = "https://hole.cert.pl/domains/v2/domains.txt"
+
+def download(url):
+    with urllib.request.urlopen(url, timeout=120) as r:
+        return r.read(80_000_000).decode("utf-8", "replace")
+
+def extra_list(fetch=download):
+    """The second list, or nothing if it is down or looks wrong."""
+    try:
+        return clean(fetch(EXTRA))
+    except (OSError, Rejected) as e:
+        print(f"Second list skipped: {e}")
+        return set()
+
 def bucket(host):
     h = 2166136261
     for byte in host.encode():
         h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
     return f"{h % 256:02x}"
 
-def write(domains, out):
+def write(domains, out, primary=None):
     out.mkdir(parents=True, exist_ok=True)
     shards = {f"{i:02x}": [] for i in range(256)}
     for d in sorted(domains):
         shards[bucket(d)].append(d)
     for name, items in shards.items():
         (out / f"{name}.txt").write_text("\n".join(items), "utf-8")
-    meta = {"updated": datetime.date.today().isoformat(), "count": len(domains)}
+    meta = {"updated": datetime.date.today().isoformat(), "count": len(domains),
+            "primary": len(domains) if primary is None else primary}
     (out / "meta.json").write_text(json.dumps(meta), "utf-8")
 
 if __name__ == "__main__":
@@ -64,8 +80,7 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="site/list")
     ap.add_argument("--previous", type=int, default=0)
     a = ap.parse_args()
-    with urllib.request.urlopen(SOURCE, timeout=120) as r:
-        text = r.read(80_000_000).decode("utf-8", "replace")
+    text = download(SOURCE)
     try:
         found = clean(text, a.previous)
     except Rejected as e:
@@ -73,6 +88,7 @@ if __name__ == "__main__":
     extra = pathlib.Path(__file__).with_name("approved.txt")
     # Added after the size checks, so reports never skew them.
     mine = approved(extra.read_text("utf-8")) if extra.exists() else set()
-    found |= mine
-    write(found, pathlib.Path(a.out))
+    primary = len(found)
+    found |= extra_list() | mine
+    write(found, pathlib.Path(a.out), primary)
     print(f"{len(found)} scam addresses")

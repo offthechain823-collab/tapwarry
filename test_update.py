@@ -1,5 +1,5 @@
 import unittest
-from update_list import approved, clean, Rejected
+from update_list import approved, clean, extra_list, Rejected
 
 GOOD = "\n".join(f"scam{i}.example" for i in range(2000))
 
@@ -16,6 +16,12 @@ class Update(unittest.TestCase):
         found = clean(GOOD + "\n" + "\n".join(shared) + "\nbad.duckdns.org")
         self.assertFalse(found & set(shared))
         self.assertIn("bad.duckdns.org", found)
+
+    def test_second_list_is_optional(self):
+        def down(url): raise OSError("down")
+        self.assertEqual(extra_list(down), set())
+        self.assertEqual(extra_list(lambda url: "<html>error</html>"), set())
+        self.assertEqual(len(extra_list(lambda url: GOOD)), 2000)
 
     def test_approved_reports(self):
         text = "# note\nWWW.Bad-Shop.example\npaypal.com\nhttps://x.example/login\n\n"

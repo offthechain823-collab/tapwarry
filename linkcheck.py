@@ -20,20 +20,27 @@ BRANDS = {  # official registrable domains; extend via config, verify before add
     "irs": ["irs.gov"], "walmart": ["walmart.com"], "amazon": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.ca", "amazon.in", "amazon.com.au", "amazon.co.jp"],
 }
 TWO_PART = {"co.uk", "org.uk", "com.au", "co.jp", "com.br", "co.in", "co.nz", "com.mx"}
-SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "cutt.ly", "rb.gy"}
+SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "cutt.ly", "rb.gy",
+              "bit.do", "t.ly", "rebrand.ly", "shorturl.at", "tiny.cc", "lnkd.in", "s.id", "v.gd"}
 CONFUSABLE = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x",
     "у": "y", "і": "i", "ѕ": "s", "ԁ": "d", "ո": "n", "ɑ": "a", "ı": "i", "ӏ": "l",
-    "α": "a", "ο": "o", "0": "o", "1": "l", "3": "e", "5": "s"})
+    "α": "a", "ο": "o", "0": "o", "4": "a", "1": "l", "3": "e", "5": "s"})
 
 LURES = re.compile(r"log|secur|verif|account|support|update|help|sign|bank|card|alert")
 ALIASES = {"citi": "citibank", "amex": "americanexpress", "bofa": "bankofamerica", "zelle": "zellepay"}
 COMMON = {"apple", "ups", "irs", "dhl"}  # ordinary words: need a bait word beside them
 BAIT = r"login|signin|verify|verification|secure|security|account|alert|billing|update|support|refund|claim|fee|delivery|redelivery|track|tracking|parcel|package|reward|gift|locked"
 USER_PAGES = {"sites.google.com", "docs.google.com", "drive.google.com", "forms.google.com", "script.google.com", "onedrive.live.com", "forms.office.com"}
+# Sites where anyone can publish.
+FREE_HOSTS = ["github.io", "web.app", "firebaseapp.com", "pages.dev", "workers.dev", "vercel.app", "netlify.app",
+    "herokuapp.com", "blogspot.com", "weebly.com", "wixsite.com", "r2.dev", "azurewebsites.net", "amazonaws.com",
+    "storage.googleapis.com", "glitch.me", "repl.co", "replit.app", "onrender.com", "surge.sh",
+    "trycloudflare.com", "ngrok.io", "ngrok-free.app", "webflow.io"]
 JOINERS = r"(?:id|claim|delivery|redelivery|track|tracking|package|parcel|fee|find|online|bank|banking|pay|prime|rewards?|refund|gift|my|secure|login|verify|security|support|alerts?)"
 BAD_CHARS = r"[\s\x00-\x20\x7f-\x9f\u2028\u2029\ufeff]"
 
 def skeleton(s):
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
     return s.translate(CONFUSABLE).replace("rn", "m").replace("vv", "w")
 
 def one_edit(a, b):
@@ -136,6 +143,13 @@ def check(text):
         if registrable(host) in SHORTENERS:
             reasons.append("short_link")
     reg = registrable(host)
+    if not official and any(host.endswith("." + h) for h in FREE_HOSTS) and not any(
+            x.startswith(("copies:", "similar:")) for x in reasons):
+        words = re.split(r"[^a-z0-9]+", re.split(r"[?#]", path)[0].lower())
+        brand = next((w for w in words if w in BRANDS and w not in COMMON), None)
+        if brand and any(re.fullmatch(BAIT, w) for w in words):
+            danger = True
+            reasons.append("copies:" + brand)
     if host in USER_PAGES:
         reasons.append("user_page")
     if not official:

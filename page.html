@@ -78,8 +78,8 @@ details{margin-top:1rem;background:var(--card);border-radius:.7rem;padding:.8rem
 const BRANDS=__BRANDS__,TWO=__TWO__,SHORT=__SHORT__,CONF=__CONF__;
 const LURES=/log|secur|verif|account|support|update|help|sign|bank|card|alert/;
 const ALIASES=__ALIASES__,J=__JOINERS__,BAD=new RegExp(__BAD__);
-const COMMON=__COMMON__,BAIT=__BAIT__,PAGES=__PAGES__,isBait=w=>new RegExp(`^(?:${BAIT})$`).test(w);
-const skel=s=>[...s].map(c=>CONF[c]||c).join("").replaceAll("rn","m").replaceAll("vv","w");
+const COMMON=__COMMON__,BAIT=__BAIT__,PAGES=__PAGES__,FREE=__FREE__,isBait=w=>new RegExp(`^(?:${BAIT})$`).test(w);
+const skel=s=>[...s.normalize("NFKD").replace(/\p{M}/gu,"")].map(c=>CONF[c]||c).join("").replaceAll("rn","m").replaceAll("vv","w");
 function oneEdit(a,b){if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0;
  while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
@@ -123,6 +123,8 @@ function check(text){const p=parse(text);if(!p)return{verdict:"invalid",host:"",
   if(/^([\d.]+|0x[0-9a-f.x]+)$/.test(host))r.push("number_address");
   if(/[^\x00-\x7f]/.test(host)||host.split(".").some(l=>l.startsWith("xn--")))r.push("disguised_letters");
   if(SHORT.includes(reg(host)))r.push("short_link")}
+ if(!official&&FREE.some(h=>host.endsWith("."+h))&&!r.some(x=>/^(copies|similar):/.test(x))){const w=path.split(/[?#]/)[0].toLowerCase().split(/[^a-z0-9]+/),b=w.find(x=>Object.hasOwn(BRANDS,x)&&!COMMON.includes(x));
+  if(b&&w.some(isBait)){danger=true;r.push("copies:"+b)}}
  const g=reg(host);if(PAGES.includes(host))r.push("user_page");
  if(!official){if(new Set(host.split(/[-.]/).filter(isBait)).size>=2)r.push("bait_words");
   if(/\.(apk|exe|scr|msi|bat)$/i.test(path.split(/[?#]/)[0]))r.push("program_file")}

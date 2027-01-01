@@ -48,3 +48,5 @@ A check takes about 0.03 ms on the build computer (measured before this round; p
 The result screen links to a prefilled GitHub issue holding only the website address. Nothing is listed automatically.
 To approve one, check it, add the address as a line in approved.txt, and commit. The list republishes on that push.
 Do not open a reported link to check it.
+
+Second list: CERT Polska (cert.pl/en/warning-list). Do not imply their endorsement. Confirm terms before selling.
