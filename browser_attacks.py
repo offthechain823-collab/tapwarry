@@ -41,6 +41,10 @@ with sync_playwright() as p:
             assert "google.com" not in (pg.locator("#report p").all_inner_texts() or [""])[0], text
         if got != want:
             wrong.append((text, want, got))
+    pg.fill("#in", "a." * 50000); pg.click("#go")
+    expect(pg.locator("#out")).to_contain_text("too long", timeout=2000)
+    pg.fill("#in", "hello " * 3000 + "https://bad.example"); pg.click("#go")
+    expect(pg.locator("#listnote")).to_contain_text("reported as a scam")
     b.close()
 server.shutdown()
 assert not wrong, wrong

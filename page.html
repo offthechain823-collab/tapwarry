@@ -222,7 +222,11 @@ function reportLink(host){const h=(host||"").toLowerCase().replace(/\.$/,"").rep
  const p=document.createElement("p");p.textContent=`This sends only "${h}". You need a free GitHub account. Your report and account name will be public. A person checks it before it is listed.`;
  box.append(a,p);out.append(box)}
 let turn=0;
-$("go").onclick=async()=>{const mine=++turn;const text=$("in").value,r=deepCheck(text),warn=[...tricks(text),...disguise(text)];
+// Very long pastes stall a phone. Refuse them whole: checking only part could miss a link.
+const LIMIT=20000;
+$("go").onclick=async()=>{const mine=++turn;const text=$("in").value;
+ if(text.length>LIMIT){out.className="unknown";out.textContent="";out.hidden=false;add("h2","That's too long to check.");out.lastChild.className="head";add("p","Nothing was checked. Copy just the link, or a shorter part with the link in it, then try again.");out.focus();out.scrollIntoView({block:"nearest"});return}
+ const r=deepCheck(text),warn=[...tricks(text),...disguise(text)];
  const act=text.trim().match(/^(bitcoin|ethereum|upi|tel|smsto|sms|wifi):/i);
  if(act)warn.push({bitcoin:"This code asks you to send crypto money.",ethereum:"This code asks you to send crypto money.",upi:"This code asks you to pay money.",tel:"This code calls a phone number.",sms:"This code writes a text message for you.",smsto:"This code writes a text message for you.",wifi:"This code joins a Wi-Fi network."}[act[1].toLowerCase()]);
  const control=CONTROL.test(text.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,""));
