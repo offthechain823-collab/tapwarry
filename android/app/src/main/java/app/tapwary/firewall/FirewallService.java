@@ -1,5 +1,9 @@
 package app.tapwary.firewall;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
@@ -50,18 +54,41 @@ public class FirewallService extends VpnService {
         return shared;
     }
 
+    /** Whether the person left the firewall on, so a restart or update can bring it back. */
+    static boolean wanted(Context context) {
+        return context.getSharedPreferences("firewall", MODE_PRIVATE).getBoolean("on", false);
+    }
+
+    private void want(boolean on) {
+        getSharedPreferences("firewall", MODE_PRIVATE).edit().putBoolean("on", on).apply();
+    }
+
+    private void showNotice() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(
+                new NotificationChannel("on", "Firewall is on", NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, new Notification.Builder(this, "on")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setContentTitle("Tapwary firewall is on")
+                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+                        PendingIntent.FLAG_IMMUTABLE))
+                .build());
+    }
+
     private ParcelFileDescriptor tunnel;
     private ExecutorService workers;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && STOP.equals(intent.getAction())) {
+            want(false);
             close();
             stopSelf();
-        } else if (tunnel == null) {
-            open();
+            return START_NOT_STICKY;
         }
-        return START_NOT_STICKY;
+        showNotice(); // without it Android stops a service started after a restart
+        if (tunnel == null) open();
+        return tunnel == null ? START_NOT_STICKY : START_STICKY;
     }
 
     private void open() {
@@ -84,6 +111,7 @@ public class FirewallService extends VpnService {
         workers = new ThreadPoolExecutor(8, 8, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64),
                 new ThreadPoolExecutor.DiscardOldestPolicy());
         running = true;
+        want(true);
         final ParcelFileDescriptor fd = tunnel;
         final ExecutorService pool = workers;
         new Thread(() -> read(fd, pool), "tapwary-dns").start();
@@ -184,7 +212,7 @@ public class FirewallService extends VpnService {
         tunnel = null;
     }
 
-    @Override public void onRevoke() { close(); stopSelf(); }
+    @Override public void onRevoke() { want(false); close(); stopSelf(); }
 
     @Override public void onDestroy() { close(); super.onDestroy(); }
 }

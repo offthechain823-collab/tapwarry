@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
         button(page, "Turn off", v -> startService(new Intent(this, FirewallService.class).setAction(FirewallService.STOP)));
         text(page, 18).setText("Test version. It blocks sites on the scam list while it is ON. It cannot catch "
                 + "every scam.\n\nWait until the scam list shows a number. To check the list, open "
-                + "https://tapwary-test.example: it should fail to load and show below as Last blocked.\n\nIf a site you trust will not load, turn this off.");
+                + "https://tapwary-test.example: it should fail to load and show below as Last blocked.\n\nIt turns itself back on after a restart unless you turned it off. "
+                + "If a site you trust will not load, turn this off.");
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true); // keep clear of the status bar
         scroll.addView(page);
@@ -67,12 +68,12 @@ public class MainActivity extends Activity {
     private void turnOn() {
         Intent ask = VpnService.prepare(this); // Android shows its own permission box the first time
         if (ask != null) startActivityForResult(ask, 1);
-        else startService(new Intent(this, FirewallService.class));
+        else startForegroundService(new Intent(this, FirewallService.class));
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
-        if (request == 1 && result == RESULT_OK) startService(new Intent(this, FirewallService.class));
+        if (request == 1 && result == RESULT_OK) startForegroundService(new Intent(this, FirewallService.class));
     }
 
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
