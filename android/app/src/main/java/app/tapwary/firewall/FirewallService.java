@@ -1,9 +1,11 @@
 package app.tapwary.firewall;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 
@@ -19,20 +21,34 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A local VPN that carries only name lookups. Listed sites get "no such site"; everything else is passed
+ * A local VPN that carries only name lookups. Sites on the scam list get "no such site"; everything else is passed
  * to the phone's usual name server. No other traffic enters it and nothing is logged.
  */
 public class FirewallService extends VpnService {
     static final String STOP = "stop";
-    // Test version: one harmless reserved site. The real scam list comes after this works.
+    // One harmless reserved site, always blocked, so you can check that blocking works.
     static final Set<String> BLOCKED = Collections.singleton("example.com");
     static final AtomicInteger blockedCount = new AtomicInteger();
     static volatile boolean running;
+    static volatile String lastBlocked = "", listProblem = "";
+    static volatile boolean updating;
+    private static final String LIST = "https://offthechain823-collab.github.io/tapwarry/list/";
+    private static ScamList shared;
+    private ScheduledExecutorService daily;
+    private volatile InetAddress upstream;
+    private volatile long upstreamChecked;
+
+    static synchronized ScamList list(Context context) {
+        if (shared == null) shared = new ScamList(context.getApplicationContext().getFilesDir());
+        return shared;
+    }
 
     private ParcelFileDescriptor tunnel;
     private ExecutorService workers;
@@ -49,7 +65,7 @@ public class FirewallService extends VpnService {
     }
 
     private void open() {
-        InetAddress upstream = usualNameServer(); // read before the VPN becomes the active network
+        upstreamChecked = 0;
         try {
             tunnel = new Builder().setSession("Tapwary Firewall Test")
                     .addAddress("10.111.0.1", 32)
@@ -60,7 +76,7 @@ public class FirewallService extends VpnService {
         } catch (Exception e) {
             tunnel = null;
         }
-        if (tunnel == null || upstream == null) {
+        if (tunnel == null) {
             close();
             stopSelf();
             return;
@@ -70,10 +86,25 @@ public class FirewallService extends VpnService {
         running = true;
         final ParcelFileDescriptor fd = tunnel;
         final ExecutorService pool = workers;
-        new Thread(() -> read(fd, pool, upstream), "tapwary-dns").start();
+        new Thread(() -> read(fd, pool), "tapwary-dns").start();
+        ScamList list = list(this);
+        daily = Executors.newSingleThreadScheduledExecutor();
+        // Look hourly; download when the copy is a day old or missing.
+        daily.scheduleWithFixedDelay(() -> {
+            if (list.age() < TimeUnit.HOURS.toMillis(24)) return;
+            updating = true;
+            try {
+                list.update(LIST);
+                listProblem = "";
+            } catch (IOException | RuntimeException e) {
+                listProblem = "Could not update the list. Will try again within an hour.";
+            } finally {
+                updating = false;
+            }
+        }, 1, 3600, TimeUnit.SECONDS);
     }
 
-    private void read(ParcelFileDescriptor fd, ExecutorService pool, InetAddress upstream) {
+    private void read(ParcelFileDescriptor fd, ExecutorService pool) {
         byte[] buffer = new byte[32767];
         try (FileInputStream in = new FileInputStream(fd.getFileDescriptor());
              FileOutputStream out = new FileOutputStream(fd.getFileDescriptor())) {
@@ -85,11 +116,13 @@ public class FirewallService extends VpnService {
                 String name = Dns.name(query);
                 if (name == null) continue;
                 byte[] request = Arrays.copyOf(buffer, n);
-                if (Dns.blocked(name, BLOCKED)) {
+                if (Dns.blocked(name, BLOCKED) || list(this).contains(name)) {
                     blockedCount.incrementAndGet();
+                    lastBlocked = name;
                     write(out, Dns.reply(request, Dns.refuse(query)));
                 } else {
-                    pool.execute(() -> forward(out, request, query, upstream));
+                    InetAddress server = nameServer();
+                    if (server != null) pool.execute(() -> forward(out, request, query, server));
                 }
             }
         } catch (IOException | RuntimeException ignored) {
@@ -116,18 +149,35 @@ public class FirewallService extends VpnService {
         try { out.write(packet); } catch (IOException ignored) { }
     }
 
-    private InetAddress usualNameServer() {
+    /** The name server of the Wi-Fi or mobile network in use now; it changes when the phone switches. */
+    private InetAddress nameServer() {
+        long now = System.currentTimeMillis();
+        if (upstream != null && now - upstreamChecked < 3000) return upstream;
+        upstreamChecked = now;
         ConnectivityManager manager = getSystemService(ConnectivityManager.class);
-        Network network = manager.getActiveNetwork();
-        LinkProperties link = network == null ? null : manager.getLinkProperties(network);
-        if (link != null)
-            for (InetAddress a : link.getDnsServers())
-                if (a instanceof Inet4Address) return a;
-        try { return InetAddress.getByName("1.1.1.1"); } catch (IOException e) { return null; }
+        InetAddress best = null;
+        for (Network network : manager.getAllNetworks()) {
+            NetworkCapabilities can = manager.getNetworkCapabilities(network);
+            LinkProperties link = manager.getLinkProperties(network);
+            if (can == null || link == null || can.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    || !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
+            for (InetAddress a : link.getDnsServers()) {
+                if (a instanceof Inet4Address && (best == null || can.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))) {
+                    best = a;
+                    break;
+                }
+            }
+        }
+        if (best == null)
+            try { best = InetAddress.getByName("1.1.1.1"); } catch (IOException ignored) { }
+        upstream = best;
+        return best;
     }
 
     private void close() {
         running = false;
+        if (daily != null) daily.shutdownNow();
+        daily = null;
         if (workers != null) workers.shutdownNow();
         workers = null;
         try { if (tunnel != null) tunnel.close(); } catch (IOException ignored) { }

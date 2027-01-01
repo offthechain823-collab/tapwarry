@@ -13,7 +13,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.10.2"}
       - name: Packet tests
-        run: javac -d /tmp/t android/app/src/main/java/app/tapwary/firewall/Dns.java android/test/DnsTest.java && java -cp /tmp/t DnsTest
+        run: javac -d /tmp/t android/app/src/main/java/app/tapwary/firewall/{Dns,ScamList}.java android/test/*.java && java -cp /tmp/t DnsTest && java -cp /tmp/t ScamListTest
       - name: Build the app
         run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4

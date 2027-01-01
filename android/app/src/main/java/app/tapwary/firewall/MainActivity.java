@@ -17,8 +17,16 @@ public class MainActivity extends Activity {
     private TextView status;
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
-            status.setText((FirewallService.running ? "ON" : "OFF")
-                    + "\nLookups blocked: " + FirewallService.blockedCount.get());
+            ScamList list = FirewallService.list(MainActivity.this);
+            int count = list.count();
+            String text = (FirewallService.running ? "ON" : "OFF")
+                    + "\nLookups blocked: " + FirewallService.blockedCount.get()
+                    + (FirewallService.lastBlocked.isEmpty() ? "" : "\nLast blocked: " + FirewallService.lastBlocked)
+                    + "\n\n" + (count == 0 ? "Scam list: not downloaded yet"
+                        : String.format("Scam list: %,d sites, dated %s", count, list.date()))
+                    + (FirewallService.updating ? "\nDownloading the list..." : "")
+                    + (FirewallService.listProblem.isEmpty() ? "" : "\n" + FirewallService.listProblem);
+            status.setText(text);
             handler.postDelayed(this, 500);
         }
     };
@@ -30,13 +38,14 @@ public class MainActivity extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);
         int gap = (int) (24 * getResources().getDisplayMetrics().density);
         page.setPadding(gap, gap * 3, gap, gap);
-        status = text(page, 28);
+        status = text(page, 22);
         button(page, "Turn on", v -> turnOn());
         button(page, "Turn off", v -> startService(new Intent(this, FirewallService.class).setAction(FirewallService.STOP)));
-        text(page, 18).setText("Test version. It blocks only example.com, a harmless test site. "
-                + "It does NOT protect you from scams yet.\n\nTo test: turn it on, then open example.com "
-                + "in your browser. The page should fail to load and the count should go up.");
+        text(page, 18).setText("Test version. It blocks sites on the scam list while it is ON. It cannot catch "
+                + "every scam.\n\nWait until the scam list shows a number. To check blocking, open example.com: "
+                + "it should fail to load.\n\nIf a site you trust will not load, turn this off.");
         ScrollView scroll = new ScrollView(this);
+        scroll.setFitsSystemWindows(true); // keep clear of the status bar
         scroll.addView(page);
         setContentView(scroll);
     }
