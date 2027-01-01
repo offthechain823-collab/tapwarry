@@ -12,6 +12,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -41,7 +42,8 @@ public class FirewallService extends VpnService {
     static final Set<String> BLOCKED = Collections.singleton("example.com");
     static final AtomicInteger blockedCount = new AtomicInteger();
     static volatile boolean running;
-    static volatile String lastBlocked = "", listProblem = "";
+    static final Recent recentBlocks = new Recent();
+    static volatile String listProblem = "";
     static volatile boolean updating;
     private static final String LIST = "https://offthechain823-collab.github.io/tapwarry/list/";
     private static ScamList shared;
@@ -146,7 +148,7 @@ public class FirewallService extends VpnService {
                 byte[] request = Arrays.copyOf(buffer, n);
                 if (Dns.blocked(name, BLOCKED) || list(this).contains(name)) {
                     blockedCount.incrementAndGet();
-                    lastBlocked = name;
+                    recentBlocks.add(name, SystemClock.elapsedRealtime());
                     write(out, Dns.reply(request, Dns.refuse(query)));
                 } else {
                     InetAddress server = nameServer();

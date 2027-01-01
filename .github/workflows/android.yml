@@ -24,7 +24,7 @@ jobs:
           [ -f ~/tapwary-key/test.keystore ] || keytool -genkeypair -keystore ~/tapwary-key/test.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Tapwary test build"
           echo "TAPWARY_KEY=$HOME/tapwary-key/test.keystore" >> "$GITHUB_ENV"
       - name: Packet tests
-        run: javac -d /tmp/t android/app/src/main/java/app/tapwary/firewall/{Dns,ScamList}.java android/test/*.java && java -cp /tmp/t DnsTest && java -cp /tmp/t ScamListTest
+        run: javac -d /tmp/t android/app/src/main/java/app/tapwary/firewall/{Dns,ScamList,Recent}.java android/test/*.java && java -cp /tmp/t DnsTest && java -cp /tmp/t ScamListTest && java -cp /tmp/t RecentTest
       - name: Build the app
         run: gradle -p android assembleDebug
       - name: Show which key signed it

@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
             int count = list.count();
             String text = (FirewallService.running ? "ON" : "OFF")
                     + "\nLookups blocked: " + FirewallService.blockedCount.get()
-                    + (FirewallService.lastBlocked.isEmpty() ? "" : "\nLast blocked: " + FirewallService.lastBlocked)
+                    + (FirewallService.blockedCount.get() == 0 ? "" : "\nBlocked recently:" + FirewallService.recentBlocks.text())
                     + "\n\n" + (count == 0 ? "Scam list: not downloaded yet"
                         : String.format("Scam list: %,d sites, dated %s", count, list.date()))
                     + (FirewallService.updating ? "\nDownloading the list..." : "")
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         button(page, "Turn off", v -> startService(new Intent(this, FirewallService.class).setAction(FirewallService.STOP)));
         text(page, 18).setText("Test version. It blocks sites on the scam list while it is ON. It cannot catch "
                 + "every scam.\n\nWait until the scam list shows a number. To check the list, open "
-                + "https://tapwary-test.example: it should fail to load and show below as Last blocked.\n\nIt turns itself back on after a restart unless you turned it off. "
+                + "https://tapwary-test.example: it should fail to load and show below under Blocked recently.\n\nIt turns itself back on after a restart unless you turned it off. "
                 + "If a site you trust will not load, turn this off.");
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true); // keep clear of the status bar

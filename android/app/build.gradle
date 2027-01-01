@@ -2,7 +2,7 @@ plugins { id "com.android.application" }
 android {
     namespace "app.tapwary.firewall"
     compileSdk 35
-    defaultConfig { applicationId "app.tapwary.firewall"; minSdk 26; targetSdk 35; versionCode 5; versionName "0.5-test" }
+    defaultConfig { applicationId "app.tapwary.firewall"; minSdk 26; targetSdk 35; versionCode 6; versionName "0.6-test" }
     // CI passes its kept test key here; without it the usual debug key is used.
     if (System.getenv("TAPWARY_KEY")) {
         signingConfigs { debug {
